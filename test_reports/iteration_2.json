@@ -1,0 +1,23 @@
+{
+  "summary": "Retest confirms iteration-1 bug is fixed. Backend: 12/12 pytest cases PASSED including new regression asserts that /api/leads and /api/auth/* return 'id' (string) and never expose '_id'. Frontend UI: admin login -> /admin -> lead rows have well-formed data-testid='lead-row-<hex-id>' (no 'undefined'), stat-total renders (4). Clicking a row shows lead detail; clicking data-testid='set-status-contacted' issued PATCH /api/leads/6a626369aa00ed9116a865be?status=contacted -> 200, list & stats refreshed (Contacted count 2->3, New 2->1). Zero React 'unique key' console warnings. Client login flow at /login with client@mypropertycaretaker.com / Client@2025 successfully redirects to /dashboard.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Prior comments still valid but non-blocking: (1) deprecated FastAPI @app.on_event startup/shutdown; migrate to lifespan handlers. (2) PATCH /leads/{id} accepts arbitrary status query string; use Literal['new','contacted','closed'] or Pydantic body for validation. (3) AdminDashboard.jsx could still defensively guard l.id, but no longer needed given backend contract.",
+    "Consider adding a lightweight backend test that asserts PATCH response body shape ({ok: true} or similar) so future contract changes are caught."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py"],
+  "success_rate": { "backend": "100% (12/12)", "frontend": "100% on retested flows (admin status update, client login, id-shape)" },
+  "test_credentials": "Admin: admin@mypropertycaretaker.com / Admin@2025 ; Client: client@mypropertycaretaker.com / Client@2025",
+  "seed_data_creation": "One additional TEST_Lead created via public POST /api/leads by pytest (safe to ignore).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend now consistently exposes 'id' (string) on Lead and UserPublic responses. Regression asserts in /app/backend/tests/backend_test.py enforce absence of '_id' in JSON. Admin dashboard status-update integration verified via Playwright with network response capture.",
+  "rca of the issue": "Iteration-1 bug (PATCH /api/leads/undefined -> 500 and React key warning) was caused by Pydantic v2 serializing Field(alias='_id') as '_id' in responses. Main agent fixed backend to build/emit plain 'id: str' on Lead + UserPublic + create_lead + list_leads + auth login/register/me. Retest confirms fixture data now includes 'id', frontend renders proper testids, PATCH URL is well-formed and returns 200, and no React key warnings appear in console."
+}

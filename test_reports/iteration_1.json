@@ -1,0 +1,35 @@
+{
+  "summary": "Full backend + frontend testing of My Property Caretaker MVP. Backend: 12/12 pytest cases PASSED (auth login/register/me, leads CRUD, admin auth guards). Frontend: Home + 4 marketing pages load, Book Assessment form creates lead + shows success, protected routes redirect properly, client login->dashboard->logout works, admin login->dashboard->view leads works. One integration bug found: admin PATCH lead status returns 500 (undefined id) because backend serializes lead id as `_id` while frontend reads `l.id`.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminDashboard", "issue": "React warning: 'Each child in a list should have a unique key prop' when rendering leads map (because l.id is undefined; backend returns _id).", "selector": "AdminDashboard leads.map", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Admin: update lead status (PATCH /api/leads/{id})", "issue": "Frontend calls api.patch(`/leads/${lead.id}?...`) but backend Lead response serializes the Mongo id under key `_id` (Field alias='_id'), NOT `id`. As a result lead.id is undefined and PATCH URL becomes `/leads/undefined?status=contacted` -> backend throws bson.errors.InvalidId and returns 500. Same cause makes data-testid `lead-row-undefined` for every row and produces the React key warning. Fix options: (a) map response client-side to id = _id, or (b) add `serialization_alias='id'` (or model_dump(by_alias=False)) in backend and update Lead/UserPublic response models so `id` is emitted. Recommend (b) for consistency across all endpoints (UserPublic and Lead both affected).", "affected_selectors": ["[data-testid='set-status-contacted']", "[data-testid^='lead-row-']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix id serialization mismatch between backend Lead/UserPublic response and frontend consumers. Simplest: in backend server.py, either return `id` explicitly (e.g., `doc['id'] = str(result.inserted_id)` and remove `_id` alias), or set `serialization_alias='id'` on Field so JSON responses use `id`. Alternatively, in frontend api.js or AdminDashboard/AuthContext, remap `_id`->`id` on receipt.",
+    "After fix, ensure the react `key` prop and `data-testid` `lead-row-{id}` become well-defined, and PATCH /leads/{id} succeeds from the UI."
+  ],
+  "critical_code_review_comments": [
+    "server.py Lead & UserPublic use `Field(alias='_id')` with `populate_by_name=True` — Pydantic v2 serializes by alias by default, so responses return `_id` not `id`. This is inconsistent with typical REST/JS convention and breaks the AdminDashboard UI.",
+    "AdminDashboard.jsx trusts `l.id` without a null-guard. Consider defensive coding (`const id = l.id || l._id`).",
+    "Deprecated FastAPI @app.on_event('startup'/'shutdown') usage — migrate to lifespan handlers.",
+    "PATCH /leads/{id} accepts arbitrary status string as query param with no enum validation — recommend using a Pydantic model or Literal type."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py"],
+  "success_rate": {"backend": "100%", "frontend": "~90% (all core flows work except admin status-update integration)"},
+  "test_credentials": "Admin: admin@mypropertycaretaker.com / Admin@2025 ; Client: client@mypropertycaretaker.com / Client@2025",
+  "seed_data_creation": "Test lead 'TEST Playwright' and 'TEST_Lead' created via public POST /api/leads during tests. Safe to ignore.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Main integration bug is id serialization (`_id` vs `id`). After main agent fix, retest: (1) admin dashboard lead row click sets lead-detail, (2) set-status-contacted PATCH returns 200 and refreshes stats, (3) React key warning gone. Backend pytest suite at /app/backend/tests/backend_test.py can be re-run with `pytest backend/tests/backend_test.py -v`.",
+  "rca of the issue": "Root cause: In /app/backend/server.py, `Lead` and `UserPublic` Pydantic models declare `id: PyObjectId = Field(alias='_id')` with `ConfigDict(populate_by_name=True)`. Pydantic v2's default serialization uses the field alias, so FastAPI emits JSON with key `_id`. The React AdminDashboard reads `lead.id` (undefined), causing (a) React key warning, (b) `data-testid='lead-row-undefined'`, and (c) PATCH `/api/leads/undefined?status=contacted` → backend `ObjectId('undefined')` raises bson.errors.InvalidId (500). Mitigation: emit `id` via `serialization_alias='id'` on the Field or manually construct dicts returning `id` key; alternatively frontend normalizes `_id` to `id` on fetch."
+}
