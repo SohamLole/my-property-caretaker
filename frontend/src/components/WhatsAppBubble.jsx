@@ -32,21 +32,20 @@ function WhatsAppIcon() {
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 36 36"
-      className="h-7 w-7"
+      viewBox="0 0 40 40"
+      className="h-[1.7rem] w-[1.7rem]"
       fill="none"
     >
       <path
-        d="M18 7.25c-5.94 0-10.75 4.63-10.75 10.35 0 1.95.56 3.82 1.62 5.43l-1.32 4.71 4.91-1.28a11.08 11.08 0 0 0 5.54 1.52c5.94 0 10.75-4.63 10.75-10.35S23.94 7.25 18 7.25Z"
+        d="M20 7.5c-6.9 0-12.5 5.45-12.5 12.16 0 2.26.64 4.37 1.84 6.19l-1.51 5.4 5.61-1.46a12.94 12.94 0 0 0 6.56 1.77c6.9 0 12.5-5.45 12.5-12.16C32.5 12.95 26.9 7.5 20 7.5Z"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="3.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M15.9 12.95c-.34-.77-.7-.79-1.02-.8h-.87c-.3 0-.79.11-1.2.56-.42.45-1.6 1.55-1.6 3.75s1.64 4.33 1.87 4.63c.23.3 3.15 4.87 7.78 6.64 3.84 1.47 4.62 1.18 5.45 1.11.83-.08 2.67-1.08 3.04-2.13.38-1.05.38-1.93.27-2.11-.11-.17-.42-.28-.88-.5-.46-.23-2.75-1.37-3.18-1.52-.42-.15-.73-.22-1.03.23-.3.45-1.18 1.52-1.45 1.82-.26.3-.53.34-.99.11-.46-.23-1.91-.67-3.64-2.19-1.34-1.18-2.25-2.62-2.51-3.08-.26-.45-.03-.69.2-.9.2-.2.46-.53.68-.79.23-.26.3-.45.46-.75.15-.3.08-.56-.04-.79-.11-.22-.98-2.37-1.34-3.25Z"
+        d="M16.64 14.2c-.27-.6-.55-.62-.81-.63h-.67c-.24 0-.64.09-.97.45-.34.36-1.29 1.24-1.29 3.03 0 1.8 1.32 3.55 1.5 3.79.19.25 2.54 3.93 6.28 5.36 3.11 1.19 3.74.96 4.42.9.68-.06 2.17-.88 2.47-1.73.3-.84.3-1.56.21-1.7-.09-.13-.34-.23-.72-.41-.37-.17-2.22-1.1-2.57-1.22-.34-.12-.58-.17-.83.18-.24.36-.95 1.21-1.17 1.45-.21.25-.43.28-.8.09-.37-.18-1.54-.54-2.94-1.75-1.08-.95-1.82-2.12-2.03-2.49-.22-.36-.03-.56.16-.74.16-.16.37-.43.56-.63.18-.21.24-.36.37-.61.12-.24.06-.45-.03-.63-.09-.18-.79-1.92-1.08-2.64Z"
         fill="currentColor"
-        transform="translate(2.55 1.95) scale(0.63)"
       />
     </svg>
   );
@@ -82,14 +81,13 @@ export default function WhatsAppBubble() {
           aria-label="Open WhatsApp assessment form"
           className="group fixed bottom-5 right-5 z-[80]"
         >
-          <span className="relative inline-flex h-[4.7rem] w-[4.7rem] items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-[1.06] group-hover:-translate-y-1">
-            <span className="absolute -inset-2 rounded-full bg-[#25D366]/18 blur-xl transition-opacity duration-300 group-hover:opacity-100" />
-            <span className="absolute inset-[4px] rounded-full bg-[linear-gradient(180deg,#1fc95c_0%,#18b955_50%,#128c49_100%)] shadow-[0_26px_40px_-18px_rgba(18,140,73,0.9),0_16px_28px_-14px_rgba(0,0,0,0.42),inset_0_2px_0_rgba(255,255,255,0.34),inset_0_-10px_16px_rgba(8,67,34,0.28)]" />
-            <span className="absolute bottom-[7px] left-1/2 h-[18px] w-[18px] -translate-x-[135%] rotate-[40deg] rounded-[0_0_4px_0] bg-[#128c49] shadow-[inset_0_-3px_6px_rgba(0,0,0,0.18)]" />
-            <span className="absolute inset-[8px] rounded-full border border-white/18 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.34),rgba(255,255,255,0.06)_34%,rgba(255,255,255,0)_62%)]" />
-            <span className="absolute inset-[12px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#3bea7f_0%,#25D366_55%,#16a34a_100%)] shadow-[inset_0_10px_16px_rgba(255,255,255,0.18),inset_0_-12px_18px_rgba(0,0,0,0.16)]" />
-            <span className="absolute left-[20%] top-[15%] h-[24%] w-[40%] rounded-full bg-white/24 blur-[2px]" />
-            <span className="relative z-[1] grid h-[58px] w-[58px] place-items-center rounded-full text-white drop-shadow-[0_3px_6px_rgba(0,0,0,0.22)]">
+          <span className="relative inline-flex h-[4rem] w-[4rem] items-center justify-center transition-transform duration-300 group-hover:scale-[1.04] group-hover:-translate-y-0.5">
+            <span className="absolute -inset-2 rounded-full bg-[#25D366]/20 blur-xl transition-opacity duration-300 group-hover:opacity-100" />
+            <span className="absolute inset-0 rounded-full bg-[linear-gradient(180deg,#27de67_0%,#25D366_58%,#1eb655_100%)] shadow-[0_18px_30px_-16px_rgba(15,77,38,0.8),0_10px_16px_-12px_rgba(0,0,0,0.4)]" />
+            <span className="absolute inset-[1.5px] rounded-full border border-white/35" />
+            <span className="absolute inset-[4px] rounded-full bg-[radial-gradient(circle_at_30%_24%,rgba(255,255,255,0.28),rgba(255,255,255,0.06)_32%,rgba(255,255,255,0)_55%)]" />
+            <span className="absolute inset-[6px] rounded-full border border-black/8 shadow-[inset_0_2px_0_rgba(255,255,255,0.26),inset_0_-8px_12px_rgba(0,0,0,0.12)]" />
+            <span className="relative z-[1] grid h-[2.65rem] w-[2.65rem] place-items-center rounded-full text-white">
               <WhatsAppIcon />
             </span>
           </span>

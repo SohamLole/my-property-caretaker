@@ -2,43 +2,43 @@
 // Keeping all image slots here makes future swaps a one-file edit.
 export const SITE_IMAGES = {
   mansion: {
-    src: "",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785953177/hero_owbann.png",
     alt: "Placeholder for the luxury property hero image",
     label: "Luxury Property Hero",
     shortLabel: "Hero",
   },
   exterior: {
-    src: "",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785945078/HeroPage_dkle2d.png",
     alt: "Placeholder for the property exterior image",
     label: "Property Exterior",
     shortLabel: "Ext",
   },
   drone: {
-    src: "",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785952378/drone_wfnf57.png",
     alt: "Placeholder for the aerial property image",
     label: "Aerial Property View",
     shortLabel: "Air",
   },
   engineer: {
-    src: "",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785950738/ROOMINSPECTION_eglddn.png",
     alt: "Placeholder for the engineer inspection image",
     label: "Engineer Inspection",
     shortLabel: "Eng",
   },
   security: {
-    src: "",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785951946/security_ogxfav.png",
     alt: "Placeholder for the site security image",
     label: "Security Monitoring",
     shortLabel: "Sec",
   },
   legal: {
-    src: "",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785951548/Legal_tspazi.png",
     alt: "Placeholder for the legal support image",
     label: "Legal Coordination",
     shortLabel: "Law",
   },
   remoteOwner: {
-    src: "",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785952775/rent_eimfmp.png",
     alt: "Placeholder for the remote owner lifestyle image",
     label: "Remote Owner Lifestyle",
     shortLabel: "NRI",
