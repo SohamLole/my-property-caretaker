@@ -44,7 +44,7 @@ export const SITE_IMAGES = {
     shortLabel: "NRI",
   },
   whatsappButton: {
-    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785958513/pngegg_r52zya.png",
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1786383051/s11728_logo_whatsapp_isolated_on_white_background_-stylize_2_79ed2bbb-3487-494b-8782-77ef43495fef_2-photoroom-png-photoroom_11zon-qm3xp6wxvvzlzliaxi0j228gr0oejfzl3csnrz86u8_wogo9k.png",
     alt: "WhatsApp button placeholder",
     label: "WhatsApp Button",
     shortLabel: "WhatsApp",
