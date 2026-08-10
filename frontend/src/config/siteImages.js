@@ -43,4 +43,10 @@ export const SITE_IMAGES = {
     label: "Remote Owner Lifestyle",
     shortLabel: "NRI",
   },
+  whatsappButton: {
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1785958513/pngegg_r52zya.png",
+    alt: "WhatsApp button placeholder",
+    label: "WhatsApp Button",
+    shortLabel: "WhatsApp",
+  },
 };

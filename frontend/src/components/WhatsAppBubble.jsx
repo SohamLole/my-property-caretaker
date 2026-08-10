@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { WHATSAPP_NUMBER_E164 } from "@/config/site";
+import { SITE_IMAGES } from "@/config/siteImages";
 
 function buildWhatsAppUrl(values) {
   const message = [
@@ -30,24 +31,12 @@ function buildWhatsAppUrl(values) {
 
 function WhatsAppIcon() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 40 40"
-      className="h-[1.7rem] w-[1.7rem]"
-      fill="none"
-    >
-      <path
-        d="M20 7.5c-6.9 0-12.5 5.45-12.5 12.16 0 2.26.64 4.37 1.84 6.19l-1.51 5.4 5.61-1.46a12.94 12.94 0 0 0 6.56 1.77c6.9 0 12.5-5.45 12.5-12.16C32.5 12.95 26.9 7.5 20 7.5Z"
-        stroke="currentColor"
-        strokeWidth="3.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M16.64 14.2c-.27-.6-.55-.62-.81-.63h-.67c-.24 0-.64.09-.97.45-.34.36-1.29 1.24-1.29 3.03 0 1.8 1.32 3.55 1.5 3.79.19.25 2.54 3.93 6.28 5.36 3.11 1.19 3.74.96 4.42.9.68-.06 2.17-.88 2.47-1.73.3-.84.3-1.56.21-1.7-.09-.13-.34-.23-.72-.41-.37-.17-2.22-1.1-2.57-1.22-.34-.12-.58-.17-.83.18-.24.36-.95 1.21-1.17 1.45-.21.25-.43.28-.8.09-.37-.18-1.54-.54-2.94-1.75-1.08-.95-1.82-2.12-2.03-2.49-.22-.36-.03-.56.16-.74.16-.16.37-.43.56-.63.18-.21.24-.36.37-.61.12-.24.06-.45-.03-.63-.09-.18-.79-1.92-1.08-2.64Z"
-        fill="currentColor"
-      />
-    </svg>
+    <img
+      src={SITE_IMAGES.whatsappButton?.src || ""}
+      alt={SITE_IMAGES.whatsappButton?.alt || "WhatsApp button"}
+      className="h-[4rem] w-[4rem] object-cover"
+      loading="lazy"
+    />
   );
 }
 
@@ -79,17 +68,10 @@ export default function WhatsAppBubble() {
         <button
           type="button"
           aria-label="Open WhatsApp assessment form"
-          className="group fixed bottom-5 right-5 z-[80]"
+          className="fixed bottom-5 right-5 z-[80] p-0"
         >
-          <span className="relative inline-flex h-[4rem] w-[4rem] items-center justify-center transition-transform duration-300 group-hover:scale-[1.04] group-hover:-translate-y-0.5">
-            <span className="absolute -inset-2 rounded-full bg-[#25D366]/20 blur-xl transition-opacity duration-300 group-hover:opacity-100" />
-            <span className="absolute inset-0 rounded-full bg-[linear-gradient(180deg,#27de67_0%,#25D366_58%,#1eb655_100%)] shadow-[0_18px_30px_-16px_rgba(15,77,38,0.8),0_10px_16px_-12px_rgba(0,0,0,0.4)]" />
-            <span className="absolute inset-[1.5px] rounded-full border border-white/35" />
-            <span className="absolute inset-[4px] rounded-full bg-[radial-gradient(circle_at_30%_24%,rgba(255,255,255,0.28),rgba(255,255,255,0.06)_32%,rgba(255,255,255,0)_55%)]" />
-            <span className="absolute inset-[6px] rounded-full border border-black/8 shadow-[inset_0_2px_0_rgba(255,255,255,0.26),inset_0_-8px_12px_rgba(0,0,0,0.12)]" />
-            <span className="relative z-[1] grid h-[2.65rem] w-[2.65rem] place-items-center rounded-full text-white">
-              <WhatsAppIcon />
-            </span>
+          <span className="inline-flex h-[4rem] w-[4rem] items-center justify-center">
+            <WhatsAppIcon />
           </span>
         </button>
       </DialogTrigger>

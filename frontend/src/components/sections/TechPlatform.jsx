@@ -18,7 +18,7 @@ export default function TechPlatform() {
         <div className="max-w-3xl">
           <Reveal className="mb-5 flex items-center gap-3">
             <span className="font-serif text-lg italic text-gold">04</span>
-            <span className="eyebrow">The Technology Platform</span>
+            <span className="eyebrow">The Technology Platform (to be implemented)</span>
           </Reveal>
           <Reveal>
             <h2 className="font-serif text-4xl font-semibold leading-[1.05] tracking-tight md:text-5xl lg:text-[3.4rem]">
