@@ -16,11 +16,28 @@ class Base(DeclarativeBase):
     pass
 
 
+database_url = settings.database_url
+
+if database_url.startswith("postgresql://"):
+    database_url = database_url.replace(
+        "postgresql://",
+        "postgresql+psycopg://",
+        1,
+    )
+elif database_url.startswith("postgres://"):
+    database_url = database_url.replace(
+        "postgres://",
+        "postgresql+psycopg://",
+        1,
+    )
+
+
 engine = create_engine(
-    settings.database_url,
+    database_url,
     future=True,
     pool_pre_ping=True,
 )
+
 SessionLocal = sessionmaker(
     bind=engine,
     autoflush=False,
@@ -36,4 +53,3 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
-
