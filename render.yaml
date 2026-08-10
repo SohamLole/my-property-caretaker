@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: mypropertycaretaker-backend
+    env: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        value: admin@mypropertycaretaker.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_CLIENT_EMAIL
+        value: client@mypropertycaretaker.com
+      - key: DEMO_CLIENT_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://mypropertycaretaker.com,https://www.mypropertycaretaker.com
+      - key: LEAD_NOTIFICATION_EMAIL_TO
+        value: alerts@example.com
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USE_TLS
+        value: "true"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        value: alerts@example.com
