@@ -6,29 +6,32 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from app.config import settings
 
 
-if not settings.database_url:
-    raise RuntimeError(
-        "DATABASE_URL is not configured. Add it to backend/.env before starting the backend."
-    )
+def normalize_database_url(raw_url: str) -> str:
+    database_url = raw_url.strip()
+    if database_url.startswith("postgresql://"):
+        return database_url.replace(
+            "postgresql://",
+            "postgresql+psycopg://",
+            1,
+        )
+    if database_url.startswith("postgres://"):
+        return database_url.replace(
+            "postgres://",
+            "postgresql+psycopg://",
+            1,
+        )
+    return database_url
 
 
 class Base(DeclarativeBase):
     pass
 
 
-database_url = settings.database_url
+database_url = normalize_database_url(settings.database_url)
 
-if database_url.startswith("postgresql://"):
-    database_url = database_url.replace(
-        "postgresql://",
-        "postgresql+psycopg://",
-        1,
-    )
-elif database_url.startswith("postgres://"):
-    database_url = database_url.replace(
-        "postgres://",
-        "postgresql+psycopg://",
-        1,
+if not database_url:
+    raise RuntimeError(
+        "DATABASE_URL is not configured. Add it to backend/.env before starting the backend."
     )
 
 

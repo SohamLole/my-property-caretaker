@@ -26,7 +26,7 @@ from app.schemas import (
     UserPublic,
 )
 from app.security import create_access_token, hash_password, verify_password
-from app.services import seed_user, send_lead_notification_email
+from app.services import seed_default_users, send_lead_notification_email
 
 JWTError = jwt.InvalidTokenError
 VALID_LEAD_STATUSES = {"new", "contacted", "closed"}
@@ -223,14 +223,7 @@ def health(db: Session = Depends(get_db)) -> dict[str, str]:
 def startup() -> None:
     try:
         with SessionLocal() as db:
-            seed_user(db, settings.admin_email, settings.admin_password, "Admin", "admin")
-            seed_user(
-                db,
-                settings.demo_client_email,
-                settings.demo_client_password,
-                "Rajesh Menon",
-                "client",
-            )
+            seed_default_users(db)
     except SQLAlchemyError as exc:
         logger.exception(
             "Database startup failed. Run `alembic upgrade head` in the backend directory after setting DATABASE_URL."

@@ -2,11 +2,13 @@ import logging
 import smtplib
 from email.message import EmailMessage
 
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import User
-from app.security import hash_password, verify_password
+from app.security import hash_password
 
 logger = logging.getLogger(__name__)
 
@@ -54,19 +56,25 @@ def send_lead_notification_email(lead: dict) -> None:
 
 def seed_user(db: Session, email: str, password: str, name: str, role: str) -> None:
     normalized_email = email.lower().strip()
-    user = db.query(User).filter(User.email == normalized_email).first()
+    user = db.execute(select(User).where(User.email == normalized_email)).scalar_one_or_none()
     if user is None:
-        db.add(
-            User(
-                email=normalized_email,
-                password_hash=hash_password(password),
-                name=name,
-                role=role,
-            )
+        user = User(
+            email=normalized_email,
+            password_hash=hash_password(password),
+            name=name,
+            role=role,
         )
-        db.commit()
-        logger.info("Seeded %s account: %s", role, normalized_email)
-        return
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            user = db.execute(select(User).where(User.email == normalized_email)).scalar_one_or_none()
+            if user is None:
+                raise
+        else:
+            logger.info("Seeded %s account: %s", role, normalized_email)
+            return
 
     updates = False
     if user.name != name:
@@ -75,9 +83,17 @@ def seed_user(db: Session, email: str, password: str, name: str, role: str) -> N
     if user.role != role:
         user.role = role
         updates = True
-    if not verify_password(password, user.password_hash):
-        user.password_hash = hash_password(password)
-        updates = True
     if updates:
         db.commit()
+        logger.info("Updated seeded %s account: %s", role, normalized_email)
 
+
+def seed_default_users(db: Session) -> None:
+    seed_user(db, settings.admin_email, settings.admin_password, "Admin", "admin")
+    seed_user(
+        db,
+        settings.demo_client_email,
+        settings.demo_client_password,
+        "Rajesh Menon",
+        "client",
+    )

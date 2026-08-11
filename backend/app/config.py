@@ -26,6 +26,29 @@ def _is_placeholder_secret(value: str) -> bool:
     return normalized in {"", "change-me", "set-a-secure-value", "replace-me"} or "<" in value
 
 
+def _get_env_or_default(
+    name: str,
+    default: str,
+    *,
+    treat_placeholder_as_missing: bool = False,
+    require_explicit_in_production: bool = False,
+) -> str:
+    raw_value = os.getenv(name)
+    app_env = os.getenv("APP_ENV", "development").strip().lower()
+
+    if raw_value is None:
+        if require_explicit_in_production and app_env == "production":
+            raise RuntimeError(f"{name} must be set to a real value in production.")
+        return default
+
+    value = raw_value.strip()
+    if treat_placeholder_as_missing and _is_placeholder_secret(value):
+        if app_env == "production":
+            raise RuntimeError(f"{name} must be set to a real value in production.")
+        return default
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     app_env: str = os.getenv("APP_ENV", "development").strip().lower()
@@ -34,10 +57,20 @@ class Settings:
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60 * 24 * 7
     cors_origins: list[str] = None
-    admin_email: str = os.getenv("ADMIN_EMAIL", "admin@mypropertycaretaker.com").strip()
-    admin_password: str = os.getenv("ADMIN_PASSWORD", "Admin@2025").strip()
-    demo_client_email: str = os.getenv("DEMO_CLIENT_EMAIL", "client@mypropertycaretaker.com").strip()
-    demo_client_password: str = os.getenv("DEMO_CLIENT_PASSWORD", "Client@2025").strip()
+    admin_email: str = _get_env_or_default("ADMIN_EMAIL", "admin@mypropertycaretaker.com")
+    admin_password: str = _get_env_or_default(
+        "ADMIN_PASSWORD",
+        "Admin@2025",
+        treat_placeholder_as_missing=True,
+        require_explicit_in_production=True,
+    )
+    demo_client_email: str = _get_env_or_default("DEMO_CLIENT_EMAIL", "client@mypropertycaretaker.com")
+    demo_client_password: str = _get_env_or_default(
+        "DEMO_CLIENT_PASSWORD",
+        "Client@2025",
+        treat_placeholder_as_missing=True,
+        require_explicit_in_production=True,
+    )
     lead_notification_email_to: str = os.getenv(
         "LEAD_NOTIFICATION_EMAIL_TO",
         "soham.s.lole@gmail.com",
