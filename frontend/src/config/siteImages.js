@@ -49,4 +49,10 @@ export const SITE_IMAGES = {
     label: "WhatsApp Button",
     shortLabel: "WhatsApp",
   },
+  logo: {
+    src: "https://res.cloudinary.com/dogkye9dh/image/upload/v1786700300/myproperty4_as6y4f.png",
+    alt: "MPC logo placeholder",
+    label: "MPC Logo",
+    shortLabel: "Logo",
+  },
 };

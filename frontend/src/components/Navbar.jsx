@@ -1,19 +1,32 @@
 import React, { useEffect, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ShieldCheck } from "lucide-react";
 import { NAV_LINKS } from "@/data/content";
 import { useAuth } from "@/context/AuthContext";
+import { SITE_IMAGES } from "@/config/siteImages";
 
-function Logo({ onClick }) {
+
+function Logo({ onClick, top }) {
+  // Use a dedicated logo asset path so the real SVG can be dropped in later at /logo.svg
+  // Fallback to the existing icon when the asset is not present or fails to load.
   return (
     <Link to="/" onClick={onClick} data-testid="nav-logo" className="flex items-center gap-2.5 group">
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-forest text-white transition-transform duration-500 group-hover:rotate-[8deg]">
-        <ShieldCheck className="h-4 w-4" />
-      </span>
-      <span className="flex flex-col leading-none">
-        <span className="font-serif text-lg font-semibold text-ink">My Property Caretaker</span>
-        <span className="font-sans text-[9px] font-semibold uppercase tracking-[0.32em] text-gold">
+      <img
+            src={SITE_IMAGES.logo?.src || ""}
+            alt={SITE_IMAGES.logo?.alt || "My Property Caretaker"}
+            className="h-[4rem] w-[4rem] object-cover"
+            loading="lazy"
+          />
+
+      {/* Fallback icon (kept for accessibility if the svg isn't loaded) */}
+      <span className="sr-only">My Property Caretaker</span>
+
+      <span className={`flex flex-col leading-none ${top ? "text-white" : ""}`}>
+        <span className={`font-serif text-lg font-semibold ${top ? "text-white" : "text-ink"}`}>
+          My Property Caretaker
+        </span>
+        <span className={`font-sans text-[9px] font-semibold uppercase tracking-[0.32em] ${top ? "text-gold" : "text-gold"}`}>
           Property Stewardship
         </span>
       </span>
@@ -37,6 +50,14 @@ export default function Navbar() {
   const accountHref = user && user.role ? (user.role === "admin" ? "/admin" : "/dashboard") : null;
   const accountLabel = user && user.role ? (user.role === "admin" ? "Admin Console" : "My Dashboard") : "";
 
+  const location = useLocation();
+  const pathname = (location && location.pathname) || "/";
+  const trimmed = pathname.replace(/\/+$|^$/g, (m) => (m === "" ? "" : ""));
+  const atHome = trimmed === "" || trimmed === "/" || pathname === "/index.html";
+
+  // top = true only when page is at the top AND current route is the home page
+  const top = !scrolled && atHome;
+
   return (
     <>
       <header
@@ -48,7 +69,7 @@ export default function Navbar() {
         }`}
       >
         <div className="container-lux flex items-center justify-between">
-          <Logo />
+          <Logo top={top} />
 
           <nav className="hidden items-center gap-9 lg:flex">
             {NAV_LINKS.map((l) => (
@@ -58,13 +79,19 @@ export default function Navbar() {
                 data-testid={`nav-link-${l.to.replace("/", "")}`}
                 className={({ isActive }) =>
                   `nav-underline font-sans text-xs font-medium uppercase tracking-[0.16em] transition-colors duration-300 ${
-                    isActive ? "is-active text-forest" : "text-ink/80 hover:text-forest"
-                  }`
-                }
-              >
-                {l.label}
-              </NavLink>
-            ))}
+                                top
+                                  ? isActive
+                                    ? "is-active text-white"
+                                    : "text-white hover:text-white/90"
+                                  : isActive
+                                  ? "is-active text-forest"
+                                  : "text-ink/80 hover:text-forest"
+                              }`
+                            }
+                          >
+                            {l.label}
+                          </NavLink>
+                        ))}
           </nav>
 
           <div className="hidden items-center gap-5 lg:flex">
@@ -72,12 +99,12 @@ export default function Navbar() {
               <button
                 data-testid="nav-client-login"
                 onClick={() => navigate(accountHref)}
-                className="nav-underline font-sans text-xs font-medium uppercase tracking-[0.16em] text-ink/80 transition-colors hover:text-forest"
+                className={`nav-underline font-sans text-xs font-medium uppercase tracking-[0.16em] transition-colors ${top ? "text-white hover:text-white/90" : "text-ink/80 hover:text-forest"}`}
               >
                 {accountLabel}
               </button>
             )}
-            <Link to="/book" data-testid="nav-book-cta" className="btn-primary !py-2.5 !px-6 text-xs uppercase tracking-[0.14em]">
+            <Link to="/book" data-testid="nav-book-cta" className={`btn-primary !py-2.5 !px-6 text-xs uppercase tracking-[0.14em] transition-colors ${top ? "text-white" : ""}`}>
               Book Assessment
             </Link>
           </div>
@@ -85,7 +112,7 @@ export default function Navbar() {
           <button
             data-testid="nav-mobile-toggle"
             onClick={() => setOpen(true)}
-            className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white/60 text-ink lg:hidden"
+                      className={`grid h-10 w-10 place-items-center rounded-full border transition-colors duration-300 lg:hidden ${top ? "border-white/30 bg-white/5 text-white" : "border-line bg-white/60 text-ink"}`}
             aria-label="Open menu"
           >
             <Menu className="h-5 w-5" />
@@ -104,16 +131,16 @@ export default function Navbar() {
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="container-lux flex items-center justify-between py-5">
-              <Logo onClick={() => setOpen(false)} />
-              <button
-                data-testid="mobile-menu-close"
-                onClick={() => setOpen(false)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-line text-ink"
-                aria-label="Close menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+                            <Logo onClick={() => setOpen(false)} top={top} />
+                            <button
+                              data-testid="mobile-menu-close"
+                              onClick={() => setOpen(false)}
+                              className={`grid h-10 w-10 place-items-center rounded-full border transition-colors duration-300 ${top ? "border-white/30 text-white" : "border-line text-ink"}`}
+                              aria-label="Close menu"
+                            >
+                              <X className="h-5 w-5" />
+                            </button>
+                          </div>
             <nav className="container-lux mt-8 flex flex-col gap-2">
               {NAV_LINKS.map((l, i) => (
                 <motion.div

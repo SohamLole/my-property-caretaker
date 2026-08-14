@@ -25,11 +25,82 @@
         Learn how to configure a non-root public URL by running `npm run build`.
         -->
         <title>My Property Caretaker — Property Stewardship Services</title>
+        <link rel="icon" type="image/svg+xml" href="/logo.svg">
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>
     </head>
     <body>
         <noscript>You need to enable JavaScript to run this app.</noscript>
         <div id="root"></div>
+
+        <!-- Delayed minimal initial loader: appears only if the app hasn't signalled readiness after ~2000ms -->
+        <script>
+          (function(){
+            if (typeof window === 'undefined') return;
+            var THRESHOLD = 2000; // ms
+            var label = 'mypropertycaretaker';
+            var timer = setTimeout(function(){
+              try{
+                if ((window).__APP_LOADED__) return;
+              }catch(e){ }
+
+              // build overlay
+              var overlay = document.createElement('div');
+              overlay.id = 'initial-loader-overlay';
+              overlay.setAttribute('aria-hidden', 'true');
+              overlay.style.position = 'fixed';
+              overlay.style.inset = '0';
+              overlay.style.zIndex = '120';
+              overlay.style.display = 'flex';
+              overlay.style.alignItems = 'center';
+              overlay.style.justifyContent = 'center';
+              overlay.style.background = '#000000';
+
+              // inject styles
+              var style = document.createElement('style');
+              style.type = 'text/css';
+              style.appendChild(document.createTextNode('\n@keyframes roll-vertical { 0% { transform: translateY(100%) rotateX(25deg); opacity: 0.02; } 30% { transform: translateY(0%) rotateX(0deg); opacity:1;} 70% { transform: translateY(-100%) rotateX(-25deg); opacity:0.02;} 100% { transform: translateY(100%) rotateX(25deg); opacity:0.02;} }\n.loader-word{display:inline-flex;gap:0.06em;font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; font-weight:700; font-size:clamp(1.25rem,4vw,2.2rem); letter-spacing:0.04em; color:#fff;}\n.loader-letter{display:inline-block; backface-visibility:hidden;}\n');
+              overlay.appendChild(style);
+
+              var word = document.createElement('div');
+              word.className = 'loader-word';
+              word.setAttribute('role','img');
+              word.setAttribute('aria-label', label);
+
+              for(var i=0;i<label.length;i++){
+                var ch = label[i];
+                var span = document.createElement('span');
+                span.className = 'loader-letter';
+                if (ch === ' ') span.innerHTML = '&nbsp;'; else span.textContent = ch;
+                var delay = (i % 8) * 0.08;
+                span.style.animationName = 'roll-vertical';
+                span.style.animationDuration = (1.1 + (i % 3) * 0.08) + 's';
+                span.style.animationTimingFunction = 'cubic-bezier(0.22,1,0.36,1)';
+                span.style.animationIterationCount = 'infinite';
+                span.style.animationDelay = delay + 's';
+                word.appendChild(span);
+              }
+
+              overlay.appendChild(word);
+              document.body.appendChild(overlay);
+
+              // remove automatically when app sets window.__APP_LOADED__ = true
+              var checker = setInterval(function(){
+                if (window.__APP_LOADED__){
+                  clearInterval(checker);
+                  var el = document.getElementById('initial-loader-overlay');
+                  if (el && el.parentNode) el.parentNode.removeChild(el);
+                }
+              }, 200);
+            }, THRESHOLD);
+
+            // if app becomes ready before threshold, clear timer
+            try{
+              if (window.__APP_LOADED__) { clearTimeout(timer); }
+            }catch(e){}
+
+          })();
+        </script>
+
         <!--
       This HTML file is a template.
       If you open it directly in the browser, you will see an empty page.
