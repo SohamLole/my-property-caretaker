@@ -58,7 +58,7 @@
               // inject styles
               var style = document.createElement('style');
               style.type = 'text/css';
-              style.appendChild(document.createTextNode('\n@keyframes roll-vertical { 0% { transform: translateY(100%) rotateX(25deg); opacity: 0.02; } 30% { transform: translateY(0%) rotateX(0deg); opacity:1;} 70% { transform: translateY(-100%) rotateX(-25deg); opacity:0.02;} 100% { transform: translateY(100%) rotateX(25deg); opacity:0.02;} }\n.loader-word{display:inline-flex;gap:0.06em;font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; font-weight:700; font-size:clamp(1.25rem,4vw,2.2rem); letter-spacing:0.04em; color:#fff;}\n.loader-letter{display:inline-block; backface-visibility:hidden;}\n');
+              style.appendChild(document.createTextNode('\n@keyframes roll-vertical { 0% { transform: translateY(100%) rotateX(25deg); opacity: 0.02; } 30% { transform: translateY(0%) rotateX(0deg); opacity:1;} 70% { transform: translateY(-100%) rotateX(-25deg); opacity:0.02;} 100% { transform: translateY(100%) rotateX(25deg); opacity:0.02;} }\n.loader-word{display:inline-flex;gap:0.06em;font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; font-weight:700; font-size:clamp(1.25rem,4vw,2.2rem); letter-spacing:0.04em; color:#fff;}\n.loader-letter{display:inline-block; backface-visibility:hidden;}\n'));
               overlay.appendChild(style);
 
               var word = document.createElement('div');
