@@ -1,0 +1,13 @@
+import React, { useEffect, useState } from "react";
+import { ArrowRight, Home, LockKeyhole } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { formatApiError } from "@/lib/api";
+
+export default function TenantLogin() {
+  const { login, user } = useAuth(); const navigate = useNavigate();
+  const [form, setForm] = useState({ email: "3", password: "3" }); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
+  useEffect(() => { if (user?.role === "tenant") navigate("/tenant", { replace: true }); }, [user, navigate]);
+  const submit = async (e) => { e.preventDefault(); setLoading(true); setError(""); try { const next = await login(form.email, form.password); if (next.role !== "tenant") throw new Error("This account is not an activated tenant account."); navigate("/tenant", { replace: true }); } catch (err) { setError(formatApiError(err.response?.data?.detail) || err.message); } finally { setLoading(false); } };
+  return <main className="grid min-h-screen place-items-center bg-[#f5f7fb] p-6 font-corporate"><div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-[#245b8f]"><Home className="h-5 w-5" /></span><p className="mt-6 text-xs font-extrabold uppercase tracking-[.15em] text-[#d95f28]">Invitation-only access</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight">Tenant portal</h1><p className="mt-3 text-sm leading-6 text-slate-500">Sign in after activating the secure invitation sent by APNASTAY.</p><form onSubmit={submit} className="mt-7 space-y-5"><label className="block text-sm font-bold">Email or development ID<input type="text" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label><label className="block text-sm font-bold">Password<input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>{error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#12365a] py-3.5 text-sm font-bold text-white"><LockKeyhole className="h-4 w-4" />{loading ? "Signing in…" : "Sign in"}<ArrowRight className="h-4 w-4" /></button></form><p className="mt-6 rounded-xl bg-slate-50 p-3 text-xs text-slate-500"><b>Development:</b> 3 / 3</p></div></main>;
+}

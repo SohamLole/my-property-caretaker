@@ -19,7 +19,8 @@ class RegisterInput(BaseModel):
 
 
 class LoginInput(BaseModel):
-    email: EmailStr
+    # Accepts an email in normal use; development also supports the guarded "5" alias.
+    email: str = Field(min_length=1)
     password: str
 
 

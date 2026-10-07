@@ -10,7 +10,7 @@ import { IMAGES } from "@/data/content";
 export default function AdminLogin() {
   const { login, user } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: "1", password: "1" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -55,7 +55,7 @@ export default function AdminLogin() {
           <label className={labelCls}>Email</label>
           <input
             data-testid="admin-email"
-            type="email"
+            type="text"
             className={fieldCls}
             value={form.email}
             onChange={set("email")}
@@ -91,7 +91,7 @@ export default function AdminLogin() {
 
       <div className="mt-8 rounded-xl border border-line bg-parchment/60 p-4">
         <p className="font-sans text-xs text-stone">
-          <span className="font-semibold text-ink">Demo admin:</span> admin@mypropertycaretaker.com / Admin@2025
+          <span className="font-semibold text-ink">Development:</span> 1 / 1
         </p>
       </div>
     </AuthShell>

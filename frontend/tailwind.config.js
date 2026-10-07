@@ -39,6 +39,7 @@ module.exports = {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         serif: ["Cormorant Garamond", "serif"],
+        corporate: ["Manrope", "Inter", "system-ui", "sans-serif"],
       },
     },
   },

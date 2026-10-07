@@ -20,6 +20,14 @@ import BookAssessment from "@/pages/BookAssessment";
 import AdminLogin from "@/pages/AdminLogin";
 import ClientDashboard from "@/pages/ClientDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
+import CorporateLogin from "@/pages/CorporateLogin";
+import CorporatePortal from "@/pages/CorporatePortal";
+import PublicPGSearch from "@/pages/PublicPGSearch";
+import PublicPGDetails from "@/pages/PublicPGDetails";
+import TenantLogin from "@/pages/TenantLogin";
+import TenantActivation from "@/pages/TenantActivation";
+import TenantPortal from "@/pages/TenantPortal";
+import OperationsPortal, { OperationsLogin } from "@/pages/OperationsPortal";
 
 // Marketing layout with fixed navbar + footer
 function MarketingLayout() {
@@ -63,9 +71,16 @@ function App() {
               <Route path="/why-choose" element={<Navigate to="/why-choose-us" replace />} />
               <Route path="/why-choose-us" element={<WhyChooseUsPage />} />
               <Route path="/book" element={<BookAssessment />} />
+              <Route path="/pg" element={<PublicPGSearch />} />
+              <Route path="/pg/:slug" element={<PublicPGDetails />} />
             </Route>
 
-            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="/login" element={<CorporateLogin />} />
+            <Route path="/corporate/login" element={<CorporateLogin />} />
+            <Route path="/tenant/login" element={<TenantLogin />} />
+            <Route path="/tenant/activate/:token" element={<TenantActivation />} />
+            <Route path="/partner/login" element={<OperationsLogin partner />} />
+            <Route path="/property-admin/login" element={<OperationsLogin />} />
             <Route path="/admin/login" element={<Navigate to={ADMIN_LOGIN_PATH} replace />} />
             <Route path={ADMIN_LOGIN_PATH} element={<AdminLogin />} />
 
@@ -84,6 +99,26 @@ function App() {
                   <AdminDashboard />
                 </ProtectedRoute>
               }
+            />
+            <Route
+              path="/corporate/*"
+              element={
+                <ProtectedRoute role="corporate">
+                  <CorporatePortal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tenant"
+              element={<ProtectedRoute role="tenant"><TenantPortal /></ProtectedRoute>}
+            />
+            <Route
+              path="/admin/operations"
+              element={<ProtectedRoute role={["admin", "property_admin"]}><OperationsPortal /></ProtectedRoute>}
+            />
+            <Route
+              path="/partner"
+              element={<ProtectedRoute role="partner"><OperationsPortal /></ProtectedRoute>}
             />
           </Routes>
           <WhatsAppBubble />

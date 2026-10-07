@@ -12,11 +12,14 @@ export default function ProtectedRoute({ children, role }) {
   }
 
   if (!user) {
-    return <Navigate to={role === "admin" ? ADMIN_LOGIN_PATH : "/"} replace />;
+    const roles = Array.isArray(role) ? role : [role];
+    return <Navigate to={roles.includes("admin") ? ADMIN_LOGIN_PATH : roles.includes("corporate") ? "/corporate/login" : roles.includes("tenant") ? "/tenant/login" : roles.includes("partner") ? "/partner/login" : "/property-admin/login"} replace />;
   }
 
-  if (role && user.role !== role) {
-    return <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />;
+  const allowed = !role || (Array.isArray(role) ? role.includes(user.role) : user.role === role);
+  if (!allowed) {
+    const destination = user.role === "admin" ? "/admin" : user.role === "corporate" ? "/corporate" : user.role === "tenant" ? "/tenant" : user.role === "partner" ? "/partner" : user.role === "property_admin" ? "/admin/operations" : "/dashboard";
+    return <Navigate to={destination} replace />;
   }
 
   return children;

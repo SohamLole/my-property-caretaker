@@ -81,6 +81,13 @@ class Settings:
     smtp_username: str = os.getenv("SMTP_USERNAME", "").strip()
     smtp_password: str = os.getenv("SMTP_PASSWORD", "").strip()
     smtp_from_email: str = os.getenv("SMTP_FROM_EMAIL", "").strip()
+    frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:3000").strip().rstrip("/")
+    razorpay_mode: str = os.getenv("RAZORPAY_MODE", "test").strip().lower()
+    razorpay_key_id: str = os.getenv("RAZORPAY_KEY_ID", "").strip()
+    razorpay_key_secret: str = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+    razorpay_webhook_secret: str = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+    booking_hold_hours: int = int(os.getenv("BOOKING_HOLD_HOURS", "48"))
+    public_booking_rate_limit: int = int(os.getenv("PUBLIC_BOOKING_RATE_LIMIT", "5"))
 
     def __post_init__(self) -> None:
         cors_value = os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
@@ -94,6 +101,14 @@ class Settings:
                 raise RuntimeError("DATABASE_URL must be set to a real PostgreSQL connection string in production.")
             if _is_placeholder_secret(self.jwt_secret):
                 raise RuntimeError("JWT_SECRET must be set to a secure value in production.")
+        if self.razorpay_mode not in {"test", "production"}:
+            raise RuntimeError("RAZORPAY_MODE must be 'test' or 'production'.")
+        if self.app_env != "production" and self.razorpay_mode == "production":
+            raise RuntimeError("RAZORPAY_MODE=production is not allowed outside production.")
+        if self.razorpay_key_id:
+            expected_prefix = "rzp_live_" if self.razorpay_mode == "production" else "rzp_test_"
+            if not self.razorpay_key_id.startswith(expected_prefix):
+                raise RuntimeError(f"RAZORPAY_KEY_ID must match RAZORPAY_MODE={self.razorpay_mode}.")
 
 
 settings = Settings()

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -56,7 +56,7 @@
     @apply mx-auto w-full max-w-[1360px] px-6 md:px-12 lg:px-20;
   }
   .eyebrow {
-    @apply font-sans text-[11px] md:text-xs font-semibold uppercase tracking-[0.28em] text-gold;
+    @apply font-sans text-[11px] md:text-xs font-semibold uppercase tracking-[0.12em] text-gold;
   }
   .h-display {
     @apply font-serif font-semibold tracking-tight text-ink leading-[1.02];

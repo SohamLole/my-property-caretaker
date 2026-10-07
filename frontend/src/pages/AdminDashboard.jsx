@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
-function Topbar({ onLogout }) {
+function Topbar({ onLogout, onOperations }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ivory/85 backdrop-blur-xl">
       <div className="container-lux flex items-center justify-between py-4">
@@ -17,9 +17,9 @@ function Topbar({ onLogout }) {
             <p className="font-sans text-[10px] uppercase tracking-[0.2em] text-gold">My Property Caretaker</p>
           </div>
         </div>
-        <button onClick={onLogout} data-testid="admin-logout" className="flex items-center gap-2 rounded-full border border-line px-4 py-2 font-sans text-xs font-medium text-ink transition-colors hover:border-forest hover:text-forest">
+        <div className="flex items-center gap-2"><button onClick={onOperations} className="rounded-full border border-line px-4 py-2 font-sans text-xs font-medium text-ink hover:border-forest">Operations &amp; Reports</button><button onClick={onLogout} data-testid="admin-logout" className="flex items-center gap-2 rounded-full border border-line px-4 py-2 font-sans text-xs font-medium text-ink transition-colors hover:border-forest hover:text-forest">
           <LogOut className="h-4 w-4" /> Sign out
-        </button>
+        </button></div>
       </div>
     </header>
   );
@@ -68,7 +68,7 @@ export default function AdminDashboard() {
 
   return (
     <div data-testid="admin-dashboard" className="min-h-screen bg-ivory">
-      <Topbar onLogout={handleLogout} />
+      <Topbar onLogout={handleLogout} onOperations={() => navigate("/admin/operations")} />
 
       <main className="container-lux py-12">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
@@ -172,4 +172,3 @@ export default function AdminDashboard() {
     </div>
   );
 }
-    

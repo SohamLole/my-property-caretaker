@@ -1,0 +1,11 @@
+import React, { useEffect, useState } from "react";
+import { CheckCircle2, KeyRound } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import api, { formatApiError } from "@/lib/api";
+
+export default function TenantActivation() {
+  const { token } = useParams(); const navigate = useNavigate(); const [info, setInfo] = useState(null); const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
+  useEffect(() => { api.get(`/tenant-invitations/${token}`).then(({ data }) => setInfo(data)).catch((e) => setError(formatApiError(e.response?.data?.detail))); }, [token]);
+  const activate = async (e) => { e.preventDefault(); setLoading(true); setError(""); try { const { data } = await api.post(`/tenant-invitations/${token}/activate`, { password }); localStorage.setItem("mpc_token", data.token); window.location.assign("/tenant"); } catch (err) { setError(formatApiError(err.response?.data?.detail)); } finally { setLoading(false); } };
+  return <main className="grid min-h-screen place-items-center bg-[#f5f7fb] p-6 font-corporate"><div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8"><KeyRound className="h-8 w-8 text-[#245b8f]" /><h1 className="mt-5 text-3xl font-extrabold">Activate tenant access</h1>{info && <div className="mt-6 rounded-2xl bg-blue-50 p-5"><p className="font-bold">{info.property_name}</p><p className="mt-1 text-sm text-slate-600">{info.offering_name} · invitation for {info.applicant_name}</p></div>}{info?.valid ? <form onSubmit={activate} className="mt-6"><label className="text-sm font-bold">Create password<input type="password" minLength="8" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label><button disabled={loading} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#12365a] py-3 text-sm font-bold text-white"><CheckCircle2 className="h-4 w-4" />{loading ? "Activating…" : "Activate securely"}</button></form> : info && <p className="mt-6 text-sm text-orange-700">This invitation is no longer valid. Contact APNASTAY to review availability.</p>}{error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}</div></main>;
+}

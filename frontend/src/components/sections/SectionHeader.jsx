@@ -15,7 +15,7 @@ export default function SectionHeader({
   return (
     <div className={`flex max-w-3xl flex-col ${alignCls} ${className}`}>
       {(eyebrow || chapter) && (
-        <Reveal className="mb-5 flex items-center gap-3">
+        <Reveal className="mb-5 flex items-center gap-2">
           {chapter && (
             <span className="font-serif text-lg italic text-gold">{chapter}</span>
           )}

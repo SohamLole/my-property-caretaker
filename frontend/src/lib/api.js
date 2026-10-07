@@ -26,4 +26,20 @@ export function formatApiError(detail) {
   return String(detail);
 }
 
+export async function downloadPrivateFile(url, params = {}) {
+  const response = await api.get(url, { params, responseType: "blob" });
+  const disposition = response.headers["content-disposition"] || "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = match?.[1] || "APNASTAY-Report";
+  const objectUrl = URL.createObjectURL(response.data);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+  return filename;
+}
+
 export default api;
