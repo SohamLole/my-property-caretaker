@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "APNASTAY Tenant",
+    "slug": "apnastay-tenant",
+    "scheme": "apnastay-tenant",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "in.apnastay.tenant",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "in.apnastay.tenant"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}

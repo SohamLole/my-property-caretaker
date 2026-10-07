@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "APNASTAY Property Admin",
+    "slug": "apnastay-property-admin",
+    "scheme": "apnastay-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "in.apnastay.propertyadmin",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "in.apnastay.propertyadmin"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}

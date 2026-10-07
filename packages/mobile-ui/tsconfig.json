@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.mobile.json",
+  "compilerOptions": { "target": "ES2022", "module": "ESNext", "jsx": "react-jsx", "lib": ["ES2022"] },
+  "include": ["src"]
+}

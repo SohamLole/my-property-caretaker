@@ -1,0 +1,11 @@
+{
+  "name": "@apnastay/mobile-auth",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "@apnastay/mobile-api": "*" },
+  "peerDependencies": { "expo-secure-store": ">=57", "react": ">=19" },
+  "devDependencies": { "@types/react": "~19.2.2", "expo-secure-store": "~57.0.4", "react": "19.2.3", "typescript": "~6.0.3" }
+}

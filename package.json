@@ -1,0 +1,16 @@
+{
+  "name": "apnastay-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "mobile:typecheck": "npm run typecheck --workspace @apnastay/mobile-api && npm run typecheck --workspace @apnastay/mobile-ui && npm run typecheck --workspace @apnastay/mobile-auth && npm run typecheck --workspace @apnastay/tenant-mobile && npm run typecheck --workspace @apnastay/admin-mobile",
+    "mobile:tenant": "npm run start --workspace @apnastay/tenant-mobile",
+    "mobile:admin": "npm run start --workspace @apnastay/admin-mobile"
+  },
+  "devDependencies": {
+    "@types/node": "^24.7.2"
+  }
+}
