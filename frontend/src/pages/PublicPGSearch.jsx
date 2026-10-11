@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowRight, Building2, MapPin, Search, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import api from "@/lib/api";
-
-const money = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+import { formatINR as money } from "@/lib/format";
 
 export default function PublicPGSearch() {
   const [items, setItems] = useState([]); const [loading, setLoading] = useState(true);

@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, CheckCircle2, MapPin, ShieldCheck, Star, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import api, { formatApiError } from "@/lib/api";
-
-const money = (v) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(v);
+import { formatINR as money } from "@/lib/format";
 
 export default function PublicPGDetails() {
   const { slug } = useParams(); const [pg, setPg] = useState(null); const [selected, setSelected] = useState(null); const [result, setResult] = useState(null); const [error, setError] = useState(""); const [sending, setSending] = useState(false);

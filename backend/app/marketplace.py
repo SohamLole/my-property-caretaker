@@ -4,7 +4,6 @@ import secrets
 import uuid
 from collections import defaultdict, deque
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
 from threading import Lock
 from typing import Callable
 
@@ -13,6 +12,8 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.audit import record_audit as add_audit
+from app.authorization import booking_operation_property_ids, corporate_membership, require_role, tenant_context
 from app.config import settings
 from app.corporate_schemas import InvoiceProjection
 from app.database import get_db
@@ -23,20 +24,22 @@ from app.marketplace_schemas import (
     ReviewAdminProjection, ReviewCreate, ReviewModerationInput, ReviewPublic,
     RoomOfferingPublic, TenantInvoiceProjection,
 )
+from app.integrations.email import send_tenant_invitation_email
+from app.integrations.payments import GatewayConfigurationError, GatewayRequestError
+from app.integrations.razorpay import get_payment_provider
 from app.models import (
-    AuditEvent, BedInventoryUnit, BillingAccount, BookingApplication, BookingStatusHistory,
-    CorporateMembership, GatewayEvent, GatewayOrder, GatewayPaymentAttempt, InventoryHold,
-    Invoice, PartnerMembership, PartnerProperty, Payment, PaymentAllocation, Property,
-    PropertyAdminMembership, Receipt, Reservation, Review, ReviewModerationHistory,
+    BedInventoryUnit, BillingAccount, BookingApplication, BookingStatusHistory,
+    GatewayEvent, GatewayOrder, GatewayPaymentAttempt, InventoryHold,
+    Invoice, Payment, PaymentAllocation, Property,
+    Receipt, Reservation, Review, ReviewModerationHistory,
     RoomOffering, Tenant, TenantInvitation, Tenancy, User,
 )
-from app.payment_gateway import GatewayConfigurationError, GatewayRequestError, get_payment_provider
+from app.money import ZERO, from_subunits, to_subunits
 from app.schemas import AuthResponse, UserPublic
 from app.security import create_access_token, hash_password
-from app.services import send_tenant_invitation_email
+from app.statuses import BOOKING_STATES, TERMINAL_GATEWAY_STATES
+from app.time import business_today, utc_now
 
-BOOKING_STATES = {"SUBMITTED", "UNDER_REVIEW", "ACCEPTED", "REJECTED", "INVITATION_SENT", "AWAITING_ACTIVATION", "AWAITING_PAYMENT", "CONFIRMED", "CANCELLED", "EXPIRED"}
-TERMINAL_GATEWAY_STATES = {"PAID", "REFUND_REPORTED"}
 _rate_buckets: dict[str, deque[datetime]] = defaultdict(deque)
 _rate_lock = Lock()
 
@@ -47,9 +50,6 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
 
     def as_utc(value: datetime) -> datetime:
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-
-    def add_audit(db: Session, event_type: str, entity_type: str, entity_id: str, detail: str, actor_id: str | None = None) -> None:
-        db.add(AuditEvent(actor_user_id=actor_id, event_type=event_type, entity_type=entity_type, entity_id=entity_id, detail=detail))
 
     def public_author(name: str) -> str:
         parts = [part for part in name.strip().split() if part]
@@ -112,7 +112,7 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
             hashlib.sha256(f"{settings.jwt_secret}|ip|{ip}".encode()).hexdigest(),
             hashlib.sha256(f"{settings.jwt_secret}|email|{email.lower()}".encode()).hexdigest(),
         ]
-        now = datetime.now(timezone.utc); cutoff = now - timedelta(hours=1)
+        now = utc_now(); cutoff = now - timedelta(hours=1)
         with _rate_lock:
             for throttle_key in throttle_keys:
                 bucket = _rate_buckets[throttle_key]
@@ -124,12 +124,12 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
 
     @router.post("/public/booking-applications", response_model=BookingSubmitted, status_code=201)
     def submit_booking(body: BookingApplicationCreate, request: Request, db: Session = Depends(get_db)):
-        if body.intended_check_in < date.today(): raise HTTPException(status_code=400, detail="Check-in date cannot be in the past")
+        if body.intended_check_in < business_today(): raise HTTPException(status_code=400, detail="Check-in date cannot be in the past")
         prop = db.execute(select(Property).where(Property.slug == body.property_slug, Property.public_listing_enabled.is_(True))).scalar_one_or_none()
         offering = db.execute(select(RoomOffering).where(RoomOffering.id == body.room_offering_id, RoomOffering.property_id == (prop.id if prop else ""), RoomOffering.active.is_(True))).scalar_one_or_none()
         if prop is None or offering is None: raise HTTPException(status_code=404, detail="Property or room offering not available")
         source_hash = check_public_rate_limit(request, str(body.email))
-        recent = db.scalar(select(func.count()).select_from(BookingApplication).where(BookingApplication.source_ip_hash == source_hash, BookingApplication.created_at >= datetime.now(timezone.utc) - timedelta(hours=1))) or 0
+        recent = db.scalar(select(func.count()).select_from(BookingApplication).where(BookingApplication.source_ip_hash == source_hash, BookingApplication.created_at >= utc_now() - timedelta(hours=1))) or 0
         if recent >= settings.public_booking_rate_limit: raise HTTPException(status_code=429, detail="Too many booking requests. Please try again later.")
         booking = BookingApplication(public_reference=f"BK-{secrets.token_hex(4).upper()}", property_id=prop.id, room_offering_id=offering.id, intended_check_in=body.intended_check_in, expected_checkout=body.expected_checkout, full_name=body.full_name.strip(), email=str(body.email).lower(), mobile=body.mobile.strip(), message=body.message.strip() if body.message else None, status="SUBMITTED", source_ip_hash=source_hash)
         db.add(booking); db.flush()
@@ -139,24 +139,13 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
         message = "The partner property will review your availability request." if prop.ownership_type == "PARTNER" else "APNASTAY will review availability and contact you. No tenant account has been created."
         return BookingSubmitted(reference=booking.public_reference, status=booking.status, message=message)
 
-    def allowed_property_ids(db: Session, user: User) -> set[str] | None:
-        if user.role == "admin": return None
-        if user.role == "property_admin":
-            ids = set(db.execute(select(PropertyAdminMembership.property_id).where(PropertyAdminMembership.user_id == user.id, PropertyAdminMembership.status == "ACTIVE")).scalars().all())
-            if len(ids) != 1: raise HTTPException(status_code=403, detail="Property Admin must have exactly one active property assignment")
-            return ids
-        if user.role == "partner":
-            org_ids = select(PartnerMembership.partner_organization_id).where(PartnerMembership.user_id == user.id, PartnerMembership.status == "ACTIVE")
-            return set(db.execute(select(PartnerProperty.property_id).where(PartnerProperty.partner_organization_id.in_(org_ids))).scalars().all())
-        raise HTTPException(status_code=403, detail="Booking operations access required")
-
     def booking_projection(db: Session, row) -> BookingAdminProjection:
         booking, prop, offering = row
         history = db.execute(select(BookingStatusHistory).where(BookingStatusHistory.booking_application_id == booking.id).order_by(BookingStatusHistory.created_at)).scalars().all()
         return BookingAdminProjection(id=booking.id, reference=booking.public_reference, property_name=prop.name, ownership_type=prop.ownership_type, offering_name=offering.name, intended_check_in=booking.intended_check_in, expected_checkout=booking.expected_checkout, full_name=booking.full_name, email=booking.email, mobile=booking.mobile, message=booking.message, status=booking.status, created_at=booking.created_at, history=[{"status": item.to_status, "at": item.created_at.isoformat(), "note": item.note} for item in history])
 
     def scoped_booking_rows(db: Session, user: User, booking_id: str | None = None):
-        ids = allowed_property_ids(db, user)
+        ids = booking_operation_property_ids(db, user)
         query = select(BookingApplication, Property, RoomOffering).join(Property, Property.id == BookingApplication.property_id).join(RoomOffering, RoomOffering.id == BookingApplication.room_offering_id)
         if ids is not None: query = query.where(BookingApplication.property_id.in_(ids))
         if booking_id: query = query.where(BookingApplication.id == booking_id)
@@ -172,7 +161,7 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
         db.add(BookingStatusHistory(booking_application_id=booking.id, from_status=old, to_status=new_status, actor_user_id=actor.id if actor else None, note=note))
 
     def release_expired_holds(db: Session, offering_id: str) -> None:
-        now = datetime.now(timezone.utc)
+        now = utc_now()
         expired = db.execute(select(InventoryHold, BedInventoryUnit).join(BedInventoryUnit, BedInventoryUnit.id == InventoryHold.bed_inventory_unit_id).where(BedInventoryUnit.room_offering_id == offering_id, InventoryHold.status == "ACTIVE", InventoryHold.expires_at < now).with_for_update()).all()
         for hold, bed in expired:
             hold.status = "EXPIRED"; bed.status = "AVAILABLE"
@@ -210,7 +199,7 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
             if bed is None: raise HTTPException(status_code=409, detail="No eligible inventory is currently available")
             if db.execute(select(TenantInvitation).where(TenantInvitation.booking_application_id == booking.id)).scalar_one_or_none(): raise HTTPException(status_code=409, detail="Invitation already created")
             booking.room_offering_id = offering.id; bed.status = "HELD"
-            hold = InventoryHold(booking_application_id=booking.id, bed_inventory_unit_id=bed.id, status="ACTIVE", expires_at=datetime.now(timezone.utc) + timedelta(hours=settings.booking_hold_hours))
+            hold = InventoryHold(booking_application_id=booking.id, bed_inventory_unit_id=bed.id, status="ACTIVE", expires_at=utc_now() + timedelta(hours=settings.booking_hold_hours))
             raw_token = secrets.token_urlsafe(32)
             invitation = TenantInvitation(booking_application_id=booking.id, email=booking.email, token_hash=hashlib.sha256(raw_token.encode()).hexdigest(), invited_by_user_id=user.id, expires_at=hold.expires_at)
             db.add_all([hold, invitation]); change_booking_status(db, booking, "ACCEPTED", user, body.note or "Eligible inventory held")
@@ -226,17 +215,17 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
         invite = db.execute(select(TenantInvitation).where(TenantInvitation.token_hash == hashlib.sha256(token.encode()).hexdigest())).scalar_one_or_none()
         if invite is None: raise HTTPException(status_code=404, detail="Invitation not found")
         booking, prop, offering = db.execute(select(BookingApplication, Property, RoomOffering).join(Property, Property.id == BookingApplication.property_id).join(RoomOffering, RoomOffering.id == BookingApplication.room_offering_id).where(BookingApplication.id == invite.booking_application_id)).one()
-        valid = invite.activated_at is None and as_utc(invite.expires_at) > datetime.now(timezone.utc) and booking.status == "INVITATION_SENT"
+        valid = invite.activated_at is None and as_utc(invite.expires_at) > utc_now() and booking.status == "INVITATION_SENT"
         return InvitationInfo(property_name=prop.name, offering_name=offering.name, applicant_name=booking.full_name, expires_at=invite.expires_at, valid=valid)
 
     @router.post("/tenant-invitations/{token}/activate", response_model=AuthResponse)
     def activate_invitation(token: str, body: InvitationActivate, db: Session = Depends(get_db)):
         invite = db.execute(select(TenantInvitation).where(TenantInvitation.token_hash == hashlib.sha256(token.encode()).hexdigest()).with_for_update()).scalar_one_or_none()
-        if invite is None or invite.activated_at is not None or as_utc(invite.expires_at) <= datetime.now(timezone.utc): raise HTTPException(status_code=400, detail="Invitation is invalid or expired")
+        if invite is None or invite.activated_at is not None or as_utc(invite.expires_at) <= utc_now(): raise HTTPException(status_code=400, detail="Invitation is invalid or expired")
         booking = db.execute(select(BookingApplication).where(BookingApplication.id == invite.booking_application_id).with_for_update()).scalar_one()
         if db.execute(select(User).where(User.email == invite.email)).scalar_one_or_none(): raise HTTPException(status_code=409, detail="An account already exists for this email; contact APNASTAY support")
         hold = db.execute(select(InventoryHold).where(InventoryHold.booking_application_id == booking.id, InventoryHold.status == "ACTIVE").with_for_update()).scalar_one_or_none()
-        if hold is None or as_utc(hold.expires_at) <= datetime.now(timezone.utc):
+        if hold is None or as_utc(hold.expires_at) <= utc_now():
             change_booking_status(db, booking, "EXPIRED", None, "Invitation inventory hold expired"); db.commit(); raise HTTPException(status_code=409, detail="The inventory hold expired; contact APNASTAY to review availability")
         user = User(email=invite.email, password_hash=hash_password(body.password), name=booking.full_name, role="tenant")
         db.add(user); db.flush()
@@ -244,23 +233,18 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
         bill = BillingAccount(tenant_id=tenant.id, corporate_account_id=None, account_reference=f"TEN-{booking.public_reference}", currency="INR"); db.add(bill); db.flush()
         reservation = Reservation(booking_application_id=booking.id, bed_inventory_unit_id=hold.bed_inventory_unit_id, tenant_id=tenant.id, status="AWAITING_PAYMENT")
         db.add(reservation)
-        prop = db.get(Property, booking.property_id); amount = prop.payment_requirement_amount or Decimal("0")
+        prop = db.get(Property, booking.property_id); amount = prop.payment_requirement_amount or ZERO
         if prop.payment_requirement_type != "NONE" and amount > 0:
-            invoice = Invoice(billing_account_id=bill.id, tenancy_id=None, booking_application_id=booking.id, purpose=prop.payment_requirement_type, invoice_number=f"BOOK-{booking.public_reference}", period_start=booking.intended_check_in, period_end=booking.expected_checkout or booking.intended_check_in, issued_date=date.today(), due_date=date.today() + timedelta(days=1), corporate_responsibility=amount, adjustment_amount=Decimal("0"), recognized_withholding=Decimal("0"), amount_paid=Decimal("0"), outstanding_amount=amount, status="DUE")
+            today = business_today()
+            invoice = Invoice(billing_account_id=bill.id, tenancy_id=None, booking_application_id=booking.id, purpose=prop.payment_requirement_type, invoice_number=f"BOOK-{booking.public_reference}", period_start=booking.intended_check_in, period_end=booking.expected_checkout or booking.intended_check_in, issued_date=today, due_date=today + timedelta(days=1), corporate_responsibility=amount, adjustment_amount=ZERO, recognized_withholding=ZERO, amount_paid=ZERO, outstanding_amount=amount, status="DUE")
             db.add(invoice); change_booking_status(db, booking, "AWAITING_PAYMENT", user, "Tenant activated; payment required")
         else:
             reservation.status = "CONFIRMED"; hold.status = "CONVERTED"; db.get(BedInventoryUnit, hold.bed_inventory_unit_id).status = "RESERVED"
             change_booking_status(db, booking, "CONFIRMED", user, "Tenant activated; no upfront payment configured")
-        invite.activated_at = datetime.now(timezone.utc)
+        invite.activated_at = utc_now()
         add_audit(db, "TENANT_INVITATION_ACTIVATED", "BookingApplication", booking.id, f"Invitation activated for booking {booking.public_reference}", user.id)
         db.commit(); db.refresh(user)
         return AuthResponse(token=create_access_token(user.id, user.email, user.role), user=UserPublic.model_validate(user))
-
-    def current_tenant(db: Session, user: User) -> Tenant:
-        if user.role != "tenant": raise HTTPException(status_code=403, detail="Tenant access required")
-        tenant = db.execute(select(Tenant).where(Tenant.user_id == user.id)).scalar_one_or_none()
-        if tenant is None: raise HTTPException(status_code=403, detail="Tenant profile not linked")
-        return tenant
 
     def tenant_invoice_row(db: Session, tenant: Tenant, invoice_id: str | None = None):
         query = select(Invoice, BillingAccount).join(BillingAccount, BillingAccount.id == Invoice.billing_account_id).where(BillingAccount.tenant_id == tenant.id)
@@ -276,7 +260,7 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
 
     @router.get("/tenant/invoices", response_model=list[TenantInvoiceProjection])
     def tenant_invoices(user: User = Depends(current_user_dependency), db: Session = Depends(get_db)):
-        tenant = current_tenant(db, user); rows = tenant_invoice_row(db, tenant)
+        tenant = tenant_context(db, user); rows = tenant_invoice_row(db, tenant)
         result = []
         for invoice, _ in rows:
             gateway = db.execute(select(GatewayOrder).where(GatewayOrder.invoice_id == invoice.id).order_by(GatewayOrder.created_at.desc()).limit(1)).scalar_one_or_none()
@@ -286,9 +270,9 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
 
     def scoped_invoice_for_payer(db: Session, user: User, invoice_id: str) -> tuple[Invoice, BillingAccount]:
         if user.role == "tenant":
-            rows = tenant_invoice_row(db, current_tenant(db, user), invoice_id)
+            rows = tenant_invoice_row(db, tenant_context(db, user), invoice_id)
         elif user.role == "corporate":
-            membership = db.execute(select(CorporateMembership).where(CorporateMembership.user_id == user.id, CorporateMembership.status == "ACTIVE")).scalar_one_or_none()
+            membership = corporate_membership(db, user)
             rows = db.execute(select(Invoice, BillingAccount).join(BillingAccount, BillingAccount.id == Invoice.billing_account_id).where(Invoice.id == invoice_id, BillingAccount.corporate_account_id == (membership.corporate_account_id if membership else ""))).all()
         else: raise HTTPException(status_code=403, detail="Billing payer access required")
         if not rows: raise HTTPException(status_code=404, detail="Invoice not found")
@@ -298,9 +282,8 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
         if not provider.configured: return CheckoutOrderProjection(configured=False, message="Online payments are not configured. Please use the payment instructions shown in your portal.")
         invoice, bill = scoped_invoice_for_payer(db, user, invoice_id)
         if invoice.outstanding_amount <= 0: raise HTTPException(status_code=409, detail="Invoice has no outstanding amount")
-        amount_subunits_decimal = invoice.outstanding_amount * 100
-        if amount_subunits_decimal != amount_subunits_decimal.to_integral_value(): raise HTTPException(status_code=500, detail="Invoice amount has unsupported precision")
-        amount_subunits = int(amount_subunits_decimal)
+        try: amount_subunits = to_subunits(invoice.outstanding_amount)
+        except ValueError: raise HTTPException(status_code=500, detail="Invoice amount has unsupported precision")
         existing = db.execute(select(GatewayOrder).where(GatewayOrder.invoice_id == invoice.id, GatewayOrder.amount_subunits == amount_subunits, GatewayOrder.status.in_(["CREATED", "PENDING_VERIFICATION"])).order_by(GatewayOrder.created_at.desc())).scalars().first()
         if existing:
             return CheckoutOrderProjection(configured=True, message="Checkout order ready", gateway_order_id=existing.id, provider_order_id=existing.provider_order_id, key_id=settings.razorpay_key_id, amount_subunits=existing.amount_subunits, currency=existing.currency, invoice_number=invoice.invoice_number, purpose=invoice.purpose)
@@ -345,12 +328,12 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
             return db.execute(select(Receipt).where(Receipt.payment_id == order.ledger_payment_id)).scalar_one_or_none()
         attempt.status = "CAPTURED"
         invoice = db.execute(select(Invoice).where(Invoice.id == order.invoice_id).with_for_update()).scalar_one()
-        amount = Decimal(order.amount_subunits) / Decimal(100)
+        amount = from_subunits(order.amount_subunits)
         if invoice.outstanding_amount != amount: return None
-        payment = Payment(billing_account_id=order.billing_account_id, payment_date=date.today(), amount=amount, method="RAZORPAY", reference=provider_payment_id, status="CONFIRMED", unallocated_amount=Decimal("0"), gateway_attempt_id=attempt.id)
+        payment = Payment(billing_account_id=order.billing_account_id, payment_date=business_today(), amount=amount, method="RAZORPAY", reference=provider_payment_id, status="CONFIRMED", unallocated_amount=ZERO, gateway_attempt_id=attempt.id)
         db.add(payment); db.flush(); db.add(PaymentAllocation(payment_id=payment.id, invoice_id=invoice.id, amount=amount))
-        invoice.amount_paid += amount; invoice.outstanding_amount = Decimal("0"); invoice.status = "PAID"
-        receipt = Receipt(billing_account_id=order.billing_account_id, payment_id=payment.id, receipt_number=f"RCT-{payment.id[:8].upper()}", issued_date=date.today())
+        invoice.amount_paid += amount; invoice.outstanding_amount = ZERO; invoice.status = "PAID"
+        receipt = Receipt(billing_account_id=order.billing_account_id, payment_id=payment.id, receipt_number=f"RCT-{payment.id[:8].upper()}", issued_date=business_today())
         db.add(receipt); order.status = "PAID"; order.ledger_payment_id = payment.id
         if invoice.booking_application_id:
             booking = db.get(BookingApplication, invoice.booking_application_id)
@@ -413,20 +396,20 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
                 if order.ledger_payment_id:
                     payment = db.get(Payment, order.ledger_payment_id); payment.reversal_status = "REFUND_PENDING_RECONCILIATION"
                 add_audit(db, "GATEWAY_REFUND_REPORTED", "GatewayOrder", order.id, "Provider refund reported; accounting reconciliation required")
-        event.processing_status = "PROCESSED"; event.processed_at = datetime.now(timezone.utc); db.commit()
+        event.processing_status = "PROCESSED"; event.processed_at = utc_now(); db.commit()
         return {"ok": True}
 
     @router.get("/tenant/review-eligibility", response_model=list[EligibleStayProjection])
     def review_eligibility(user: User = Depends(current_user_dependency), db: Session = Depends(get_db)):
-        tenant = current_tenant(db, user)
+        tenant = tenant_context(db, user)
         rows = db.execute(select(Tenancy, Property, Review).join(Property, Property.id == Tenancy.property_id).outerjoin(Review, Review.tenancy_id == Tenancy.id).where(Tenancy.tenant_id == tenant.id, Tenancy.status == "CHECKED_OUT").order_by(Tenancy.expected_checkout.desc())).all()
         return [EligibleStayProjection(tenancy_id=tenancy.id, property_name=prop.name, stay_start=tenancy.start_date, stay_end=tenancy.expected_checkout, review_id=review.id if review else None, rating=review.rating if review else None, review_text=review.review_text if review else None, moderation_status=review.moderation_status if review else None) for tenancy, prop, review in rows if tenancy.expected_checkout]
 
     @router.post("/tenant/reviews", response_model=EligibleStayProjection, status_code=201)
     def submit_review(body: ReviewCreate, user: User = Depends(current_user_dependency), db: Session = Depends(get_db)):
-        tenant = current_tenant(db, user)
+        tenant = tenant_context(db, user)
         tenancy = db.execute(select(Tenancy).where(Tenancy.id == body.tenancy_id, Tenancy.tenant_id == tenant.id, Tenancy.status == "CHECKED_OUT")).scalar_one_or_none()
-        if tenancy is None or tenancy.expected_checkout is None or tenancy.expected_checkout > date.today(): raise HTTPException(status_code=403, detail="This stay is not eligible for review")
+        if tenancy is None or tenancy.expected_checkout is None or tenancy.expected_checkout > business_today(): raise HTTPException(status_code=403, detail="This stay is not eligible for review")
         if db.execute(select(Review).where(Review.tenancy_id == tenancy.id)).scalar_one_or_none(): raise HTTPException(status_code=409, detail="A review already exists for this stay")
         review = Review(tenancy_id=tenancy.id, tenant_id=tenant.id, property_id=tenancy.property_id, rating=body.rating, review_text=body.review_text.strip(), moderation_status="PENDING")
         db.add(review); db.flush(); add_audit(db, "REVIEW_SUBMITTED", "Review", review.id, f"Verified-stay review submitted for tenancy {tenancy.id}", user.id); db.commit()
@@ -435,13 +418,13 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
 
     @router.get("/admin/reviews", response_model=list[ReviewAdminProjection])
     def admin_reviews(user: User = Depends(current_user_dependency), db: Session = Depends(get_db)):
-        if user.role != "admin": raise HTTPException(status_code=403, detail="Super Admin access required")
+        require_role(user, "admin", detail="Super Admin access required")
         rows = db.execute(select(Review, Tenant, Property, Tenancy).join(Tenant, Tenant.id == Review.tenant_id).join(Property, Property.id == Review.property_id).join(Tenancy, Tenancy.id == Review.tenancy_id).order_by(Review.created_at.desc())).all()
         return [ReviewAdminProjection(id=r.id, property_name=p.name, rating=r.rating, author_display=public_author(t.display_name), review_text=r.review_text, verified_stay=tenancy.status == "CHECKED_OUT" and tenancy.tenant_id == r.tenant_id and tenancy.property_id == r.property_id, created_at=r.created_at, moderation_status=r.moderation_status) for r, t, p, tenancy in rows]
 
     @router.patch("/admin/reviews/{review_id}", response_model=ReviewAdminProjection)
     def moderate_review(review_id: str, body: ReviewModerationInput, user: User = Depends(current_user_dependency), db: Session = Depends(get_db)):
-        if user.role != "admin": raise HTTPException(status_code=403, detail="Super Admin access required")
+        require_role(user, "admin", detail="Super Admin access required")
         if body.status not in {"PUBLISHED", "REJECTED"}: raise HTTPException(status_code=400, detail="Invalid moderation state")
         row = db.execute(select(Review, Tenant, Property, Tenancy).join(Tenant, Tenant.id == Review.tenant_id).join(Property, Property.id == Review.property_id).join(Tenancy, Tenancy.id == Review.tenancy_id).where(Review.id == review_id)).one_or_none()
         if row is None: raise HTTPException(status_code=404, detail="Review not found")

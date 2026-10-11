@@ -3,11 +3,9 @@ import { CreditCard, Download, FileText, Home, LogOut, MessageSquareText, Shield
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import api, { downloadPrivateFile, formatApiError } from "@/lib/api";
+import { formatINR as money, formatStatus as nice } from "@/lib/format";
 import { startRazorpayCheckout } from "@/lib/razorpay";
 import { useAuth } from "@/context/AuthContext";
-
-const money = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value || 0);
-const nice = (value) => (value || "").replaceAll("_", " ").toLowerCase().replace(/^./, (character) => character.toUpperCase());
 
 export default function TenantPortal() {
   const { user, logout } = useAuth(); const navigate = useNavigate();

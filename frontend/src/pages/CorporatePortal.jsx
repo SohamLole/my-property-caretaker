@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import api, { downloadPrivateFile, formatApiError } from "@/lib/api";
+import { formatDate as date, formatINR as money, formatStatus as sentence } from "@/lib/format";
 import { startRazorpayCheckout } from "@/lib/razorpay";
 import { useAuth } from "@/context/AuthContext";
 
@@ -21,9 +22,6 @@ const NAV = [
   { key: "settings", label: "Settings", icon: Settings, path: "/corporate/settings" },
 ];
 
-const money = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value || 0));
-const date = (value) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
-const sentence = (value) => (value || "").replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const statusClass = (status) => {
   const value = (status || "").toUpperCase();
   if (["PAID", "SETTLED", "CONFIRMED", "ACTIVE", "HELD"].includes(value)) return "bg-emerald-50 text-emerald-700 ring-emerald-600/10";

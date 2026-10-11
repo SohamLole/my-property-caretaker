@@ -82,6 +82,7 @@ class Settings:
     smtp_password: str = os.getenv("SMTP_PASSWORD", "").strip()
     smtp_from_email: str = os.getenv("SMTP_FROM_EMAIL", "").strip()
     frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:3000").strip().rstrip("/")
+    business_timezone: str = os.getenv("BUSINESS_TIMEZONE", "Asia/Kolkata").strip()
     razorpay_mode: str = os.getenv("RAZORPAY_MODE", "test").strip().lower()
     razorpay_key_id: str = os.getenv("RAZORPAY_KEY_ID", "").strip()
     razorpay_key_secret: str = os.getenv("RAZORPAY_KEY_SECRET", "").strip()

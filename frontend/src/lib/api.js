@@ -1,10 +1,7 @@
 import axios from "axios";
+import { clientConfig } from "@/config/env";
 
-const BACKEND_URL =
-  import.meta.env.VITE_BACKEND_URL ||
-  (typeof process !== "undefined" ? process.env.REACT_APP_BACKEND_URL : undefined) ||
-  "http://localhost:8000";
-export const API = `${BACKEND_URL}/api`;
+export const API = `${clientConfig.backendUrl}/api`;
 
 const api = axios.create({ baseURL: API });
 

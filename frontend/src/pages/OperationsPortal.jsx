@@ -3,9 +3,9 @@ import { ArrowRight, BarChart3, Building2, Check, Clock, Download, FileSpreadshe
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import api, { downloadPrivateFile, formatApiError } from "@/lib/api";
+import { formatStatus as nice } from "@/lib/format";
 import { useAuth } from "@/context/AuthContext";
 
-const nice = (value) => (value || "").replaceAll("_", " ").toLowerCase().replace(/^./, (character) => character.toUpperCase());
 const today = new Date().toISOString().slice(0, 10);
 
 export function OperationsLogin({ partner = false }) {

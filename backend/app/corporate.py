@@ -1,7 +1,6 @@
 import hashlib
 import secrets
-from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from datetime import date, timedelta
 from typing import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,6 +8,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.audit import record_corporate_audit
+from app.authorization import corporate_billing_account, corporate_membership
 from app.corporate_schemas import (
     AllocationProjection, CorporateContext, DashboardProjection, DepositProjection,
     InvitationProjection, InviteInput, InvoiceProjection, MoneySummary,
@@ -18,14 +19,15 @@ from app.corporate_schemas import (
 )
 from app.database import get_db
 from app.models import (
-    BillingAccount, CorporateAccount, CorporateAuditEvent, CorporateInvitation,
+    BillingAccount, CorporateAccount, CorporateInvitation,
     CorporateMembership, Invoice, Payment, PaymentAllocation, Property, Receipt,
     SecurityDeposit, Tenancy, TenancyBillingResponsibility, Tenant, User,
 )
-from app.payment_gateway import get_payment_provider
+from app.integrations.razorpay import get_payment_provider
+from app.money import ZERO
+from app.statuses import CORPORATE_ROLES
+from app.time import utc_now
 
-ZERO = Decimal("0.00")
-CORPORATE_ROLES = {"CORPORATE_ADMIN", "CORPORATE_FINANCE"}
 
 
 class ReferenceUpdate(BaseModel):
@@ -42,24 +44,10 @@ def create_corporate_router(current_user_dependency: Callable) -> APIRouter:
         user: User = Depends(current_user_dependency),
         db: Session = Depends(get_db),
     ) -> CorporateMembership:
-        membership = db.execute(
-            select(CorporateMembership).where(
-                CorporateMembership.user_id == user.id,
-                CorporateMembership.status == "ACTIVE",
-                CorporateMembership.role.in_(CORPORATE_ROLES),
-            )
-        ).scalar_one_or_none()
-        if membership is None:
-            raise HTTPException(status_code=403, detail="Active corporate membership required")
-        return membership
+        return corporate_membership(db, user)
 
     def billing_account(db: Session, membership: CorporateMembership) -> BillingAccount:
-        account = db.execute(
-            select(BillingAccount).where(BillingAccount.corporate_account_id == membership.corporate_account_id)
-        ).scalar_one_or_none()
-        if account is None:
-            raise HTTPException(status_code=404, detail="Corporate billing account not configured")
-        return account
+        return corporate_billing_account(db, membership)
 
     def invoice_rows(db: Session, corporate_id: str):
         return db.execute(
@@ -243,7 +231,7 @@ def create_corporate_router(current_user_dependency: Callable) -> APIRouter:
         responsibility.cost_center = body.cost_center.strip() if body.cost_center else None
         responsibility.department = body.department.strip() if body.department else None
         responsibility.purchase_order_reference = body.purchase_order_reference.strip() if body.purchase_order_reference else None
-        db.add(CorporateAuditEvent(corporate_account_id=membership.corporate_account_id, actor_membership_id=membership.id, action="STAY_REFERENCES_UPDATED", detail=f"Billing references updated for responsibility {responsibility.id}"))
+        record_corporate_audit(db, membership, "STAY_REFERENCES_UPDATED", f"Billing references updated for responsibility {responsibility.id}")
         db.commit()
         return stay_projection(db, row)
 
@@ -337,7 +325,7 @@ def create_corporate_router(current_user_dependency: Callable) -> APIRouter:
         account = db.get(CorporateAccount, membership.corporate_account_id)
         for field, value in body.model_dump().items():
             setattr(account, field, value.strip() if isinstance(value, str) else value)
-        db.add(CorporateAuditEvent(corporate_account_id=account.id, actor_membership_id=membership.id, action="ORGANIZATION_UPDATED", detail="Corporate billing profile updated"))
+        record_corporate_audit(db, membership, "ORGANIZATION_UPDATED", "Corporate billing profile updated")
         db.commit()
         return organization(membership, db)
 
@@ -345,7 +333,7 @@ def create_corporate_router(current_user_dependency: Callable) -> APIRouter:
     def team(membership: CorporateMembership = Depends(membership_context), db: Session = Depends(get_db)):
         members = db.execute(select(CorporateMembership, User).join(User, User.id == CorporateMembership.user_id).where(CorporateMembership.corporate_account_id == membership.corporate_account_id).order_by(User.name)).all()
         invites = db.execute(select(CorporateInvitation).where(CorporateInvitation.corporate_account_id == membership.corporate_account_id, CorporateInvitation.accepted_at.is_(None)).order_by(CorporateInvitation.created_at.desc())).scalars().all()
-        now = datetime.now(timezone.utc)
+        now = utc_now()
         return TeamProjection(
             members=[TeamMemberProjection(membership_id=m.id, name=u.name, email=u.email, role=m.role, status=m.status) for m, u in members],
             pending_invitations=[InvitationProjection(id=i.id, email=i.email, role=i.role, status="PENDING" if i.expires_at > now else "EXPIRED", expires_at=i.expires_at) for i in invites],
@@ -363,9 +351,9 @@ def create_corporate_router(current_user_dependency: Callable) -> APIRouter:
         if existing:
             raise HTTPException(status_code=409, detail="A pending invitation already exists")
         raw_token = secrets.token_urlsafe(32)
-        invitation = CorporateInvitation(corporate_account_id=membership.corporate_account_id, email=email, role=body.role, token_hash=hashlib.sha256(raw_token.encode()).hexdigest(), invited_by_membership_id=membership.id, expires_at=datetime.now(timezone.utc) + timedelta(days=7))
+        invitation = CorporateInvitation(corporate_account_id=membership.corporate_account_id, email=email, role=body.role, token_hash=hashlib.sha256(raw_token.encode()).hexdigest(), invited_by_membership_id=membership.id, expires_at=utc_now() + timedelta(days=7))
         db.add(invitation)
-        db.add(CorporateAuditEvent(corporate_account_id=membership.corporate_account_id, actor_membership_id=membership.id, action="TEAM_INVITATION_CREATED", detail=f"Invitation created for {email} as {body.role}"))
+        record_corporate_audit(db, membership, "TEAM_INVITATION_CREATED", f"Invitation created for {email} as {body.role}")
         db.commit(); db.refresh(invitation)
         return InvitationProjection(id=invitation.id, email=invitation.email, role=invitation.role, status="PENDING", expires_at=invitation.expires_at)
 

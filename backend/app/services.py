@@ -1,14 +1,19 @@
+"""Development fixture seeding.
+
+Kept at this historical import path for compatibility; production creates only
+the explicitly configured administrator account.
+"""
+
 import logging
-import smtplib
 from datetime import date
 from decimal import Decimal
-from email.message import EmailMessage
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.money import ZERO
 from app.models import (
     BedInventoryUnit, BillingAccount, BookingApplication, BookingStatusHistory,
     CorporateAccount, CorporateMembership, Invoice, PartnerMembership,
@@ -19,70 +24,6 @@ from app.models import (
 from app.security import hash_password
 
 logger = logging.getLogger(__name__)
-
-
-def send_lead_notification_email(lead: dict) -> None:
-    if not settings.lead_notification_email_to:
-        logger.info("Lead notification email skipped because no recipient is configured.")
-        return
-
-    if not settings.smtp_username or not settings.smtp_password:
-        logger.warning("Lead notification email skipped because SMTP credentials are missing.")
-        return
-
-    message = EmailMessage()
-    message["Subject"] = f"New Property Assessment Request: {lead['name']}"
-    message["From"] = settings.smtp_from_email
-    message["To"] = settings.lead_notification_email_to
-    message.set_content(
-        "\n".join(
-            [
-                "A new property assessment request has been submitted.",
-                "",
-                f"Lead ID: {lead['id']}",
-                f"Name: {lead['name']}",
-                f"Email: {lead['email']}",
-                f"Phone: {lead['phone']}",
-                f"Property Location: {lead['property_location']}",
-                f"Property Type: {lead.get('property_type') or 'Not specified'}",
-                f"Message: {lead.get('message') or 'Not provided'}",
-                f"Submitted At: {lead['created_at']}",
-            ]
-        )
-    )
-
-    try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as smtp:
-            if settings.smtp_use_tls:
-                smtp.starttls()
-            smtp.login(settings.smtp_username, settings.smtp_password)
-            smtp.send_message(message)
-        logger.info("Lead notification email sent for %s", lead["id"])
-    except Exception:
-        logger.exception("Failed to send lead notification email for %s", lead["id"])
-
-
-def send_tenant_invitation_email(email: str, applicant_name: str, property_name: str, activation_token: str) -> None:
-    if not settings.smtp_username or not settings.smtp_password:
-        logger.info("Tenant invitation email skipped because SMTP credentials are missing.")
-        return
-    message = EmailMessage()
-    message["Subject"] = f"Activate your APNASTAY account for {property_name}"
-    message["From"] = settings.smtp_from_email
-    message["To"] = email
-    message.set_content(
-        f"Hello {applicant_name},\n\nYour booking application for {property_name} has been accepted. "
-        f"Activate your invitation-only tenant account here:\n{settings.frontend_url}/tenant/activate/{activation_token}\n\n"
-        "This link expires automatically. APNASTAY will never ask for identity documents through this activation link."
-    )
-    try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as smtp:
-            if settings.smtp_use_tls:
-                smtp.starttls()
-            smtp.login(settings.smtp_username, settings.smtp_password)
-            smtp.send_message(message)
-    except Exception:
-        logger.exception("Failed to send tenant invitation email")
 
 
 def seed_user(db: Session, email: str, password: str, name: str, role: str) -> None:
@@ -121,6 +62,8 @@ def seed_user(db: Session, email: str, password: str, name: str, role: str) -> N
 
 def seed_default_users(db: Session) -> None:
     seed_user(db, settings.admin_email, settings.admin_password, "Admin", "admin")
+    if settings.app_env == "production":
+        return
     seed_user(
         db,
         settings.demo_client_email,
@@ -128,17 +71,10 @@ def seed_default_users(db: Session) -> None:
         "Rajesh Menon",
         "client",
     )
-    seed_user(
-        db,
-        "corporate.finance.dev@apnastay.in",
-        "5",
-        "Corporate Finance",
-        "corporate",
-    )
-    if settings.app_env != "production":
-        seed_user(db, "property.admin.dev@apnastay.in", "2", "Baner Property Admin", "property_admin")
-        seed_user(db, "tenant.demo@apnastay.in", "Stay@2026", "Mira Nair", "tenant")
-        seed_user(db, "partner.demo@apnastay.in", "Partner@2026", "GreenNest Partner", "partner")
+    seed_user(db, "property.admin.dev@apnastay.in", "2", "Baner Property Admin", "property_admin")
+    seed_user(db, "tenant.demo@apnastay.in", "Stay@2026", "Mira Nair", "tenant")
+    seed_user(db, "partner.demo@apnastay.in", "Partner@2026", "GreenNest Partner", "partner")
+    seed_user(db, "corporate.finance.dev@apnastay.in", "5", "Corporate Finance", "corporate")
     seed_corporate_fixture(db)
     seed_prompt12_fixture(db)
 
@@ -208,9 +144,6 @@ def seed_corporate_fixture(db: Session) -> None:
     ])
     db.commit()
     logger.info("Seeded guarded DEV Corporate Account fixture")
-
-
-ZERO = Decimal("0.00")
 
 
 def seed_prompt12_fixture(db: Session) -> None:
