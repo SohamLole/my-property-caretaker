@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,8 @@ from app.database import get_db
 from app.integrations.email import send_lead_notification_email
 from app.models import Lead as LeadModel
 from app.models import User
+from app.rate_limit import enforce_rate_limit
+from app.config import settings
 from app.schemas import Lead, LeadCreate, LeadStats, LeadStatusResponse
 
 router = APIRouter(prefix="/api/leads", tags=["Property assessment leads"])
@@ -27,7 +29,13 @@ def serialize_lead(lead: LeadModel) -> Lead:
 
 
 @router.post("", response_model=Lead)
-def create_lead(body: LeadCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)) -> Lead:
+def create_lead(body: LeadCreate, request: Request, background_tasks: BackgroundTasks, db: Session = Depends(get_db)) -> Lead:
+    enforce_rate_limit(
+        request,
+        namespace="assessment-lead",
+        identity=str(body.email),
+        limit=settings.public_lead_rate_limit,
+    )
     lead = LeadModel(**body.model_dump(), status="new")
     db.add(lead)
     db.commit()

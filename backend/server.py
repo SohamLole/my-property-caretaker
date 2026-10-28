@@ -4,7 +4,7 @@ import logging
 import os
 
 import uvicorn
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Response
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -25,7 +25,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="My Property Caretaker API")
+app = FastAPI(
+    title="My Property Caretaker API",
+    docs_url=None if settings.app_env == "production" else "/docs",
+    redoc_url=None if settings.app_env == "production" else "/redoc",
+    openapi_url=None if settings.app_env == "production" else "/openapi.json",
+)
 api_router = APIRouter(prefix="/api")
 
 
@@ -34,9 +39,16 @@ def root() -> dict[str, str]:
     return {"message": "My Property Caretaker API"}
 
 
+@app.get("/health/live")
+def live() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/health/ready")
 @app.get("/health")
-def health(db: Session = Depends(get_db)) -> dict[str, str]:
+def health(response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(select(1))
+    response.headers["Cache-Control"] = "no-store"
     return {"status": "ok"}
 
 
@@ -67,9 +79,19 @@ app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
     allow_origins=settings.cors_origins,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Razorpay-Signature", "X-Razorpay-Event-Id"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    return response
 
 
 if __name__ == "__main__":

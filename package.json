@@ -1,6 +1,11 @@
 {
   "name": "apnastay-platform",
   "private": true,
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": ">=22 <25",
+    "npm": ">=10 <12"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"

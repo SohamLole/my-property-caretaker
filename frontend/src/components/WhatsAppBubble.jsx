@@ -16,13 +16,13 @@ import { SITE_IMAGES } from "@/config/siteImages";
 
 function buildWhatsAppUrl(values) {
   const message = [
-    "Hello My Property Caretaker, I want to book a property assessment.",
+    "Hello My Property Caretaker, I want to book an initial consultation.",
     "",
     `Full Name: ${values.name}`,
     `Phone: ${values.phone}`,
     `Email: ${values.email}`,
-    `Property Location: ${values.property_location}`,
-    `Property Type: ${values.property_type || "Not specified"}`,
+    `Primary Property / Asset Location: ${values.property_location}`,
+    `Service / Property Type: ${values.property_type || "Not specified"}`,
     `Message: ${values.message || "Not provided"}`,
   ].join("\n");
 
@@ -56,7 +56,7 @@ export default function WhatsAppBubble() {
   const onSubmit = async (values) => {
     window.open(buildWhatsAppUrl(values), "_blank", "noopener,noreferrer");
     toast.success("WhatsApp enquiry prepared", {
-      description: "We opened WhatsApp with your assessment details prefilled.",
+      description: "We opened WhatsApp with your consultation details prefilled.",
     });
     reset();
     setOpen(false);
@@ -67,7 +67,7 @@ export default function WhatsAppBubble() {
       <DialogTrigger asChild>
         <button
           type="button"
-          aria-label="Open WhatsApp assessment form"
+          aria-label="Open WhatsApp consultation form"
           className="fixed bottom-5 right-5 z-[80] p-0"
         >
           <span className="inline-flex h-[4rem] w-[4rem] items-center justify-center">
@@ -79,10 +79,10 @@ export default function WhatsAppBubble() {
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-line bg-ivory p-0">
         <div className="rounded-[24px] bg-white p-7 md:p-8">
           <DialogHeader>
-            <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-forest">WhatsApp Assessment</p>
-            <DialogTitle className="font-serif text-3xl font-semibold text-ink">Book Property Assessment</DialogTitle>
+            <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-forest">WhatsApp Consultation</p>
+            <DialogTitle className="font-serif text-3xl font-semibold text-ink">Book a Consultation</DialogTitle>
             <DialogDescription className="font-sans text-sm leading-relaxed text-stone">
-              Fill this form and we will open WhatsApp with your assessment request prefilled.
+              Fill this form and we will open WhatsApp with your consultation request prefilled.
             </DialogDescription>
           </DialogHeader>
 
@@ -124,7 +124,7 @@ export default function WhatsAppBubble() {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label className={labelCls}>Property Location</label>
+                <label className={labelCls}>Primary Property / Asset Location</label>
                 <input
                   className={fieldCls}
                   placeholder="City / area"
@@ -133,7 +133,7 @@ export default function WhatsAppBubble() {
                 {errors.property_location && <p className="mt-1.5 text-xs text-destructive">{errors.property_location.message}</p>}
               </div>
               <div>
-                <label className={labelCls}>Property Type</label>
+                <label className={labelCls}>Service / Property Type</label>
                 <select className={fieldCls} defaultValue="" {...register("property_type")}>
                   <option value="" disabled>Select type</option>
                   {PROPERTY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
@@ -146,7 +146,7 @@ export default function WhatsAppBubble() {
               <textarea
                 rows={4}
                 className={`${fieldCls} resize-none`}
-                placeholder="Tell us about your property and concerns"
+                placeholder="Tell us about your property, family goals or concerns"
                 {...register("message")}
               />
             </div>

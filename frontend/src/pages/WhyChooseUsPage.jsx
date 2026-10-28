@@ -9,8 +9,8 @@ export default function WhyChooseUsPage() {
     <div data-testid="why-choose-us-page">
       <PageHero
         eyebrow="Why Choose Us"
-        lines={["The rare blend of", "builder and litigator"]}
-        intro="We combine construction mastery, legal foresight and disciplined technology into a single, accountable partnership for your property."
+        lines={["Experience you can see", "in every decision"]}
+        intro="Builders, lawyers and property specialists work together through one accountable relationship, with every step documented."
         image={IMAGES.legal}
       />
       <WhyChooseUsSection variant="full" />

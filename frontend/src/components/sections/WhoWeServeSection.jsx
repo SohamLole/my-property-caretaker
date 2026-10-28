@@ -5,9 +5,12 @@ import { ArrowUpRight } from "lucide-react";
 import SectionHeader from "@/components/sections/SectionHeader";
 import { Reveal, stagger, staggerItem } from "@/components/Reveal";
 import { AUDIENCES } from "@/data/content";
+import AudienceExplorer from "@/components/sections/AudienceExplorer";
 
 export default function WhoWeServeSection({ variant = "home" }) {
-  const items = variant === "home" ? AUDIENCES.slice(0, 4) : AUDIENCES;
+  if (variant === "full") return <AudienceExplorer />;
+
+  const items = AUDIENCES.slice(0, 4);
   return (
     <section data-testid="who-we-serve" className={`${variant === "home" ? "bg-ivory" : "bg-parchment"} py-16 md:py-20 lg:py-28`}>
       <div className="container-lux">
@@ -16,7 +19,7 @@ export default function WhoWeServeSection({ variant = "home" }) {
             chapter="06"
             eyebrow="Who We Serve"
             lines={["Trusted by those", "who cannot be there"]}
-            intro="From NRIs to institutions, we care for property on behalf of those who value it most but cannot always be present."
+            intro="From NRIs to families and private trusts, we care for property, succession plans and beneficiary needs when you cannot always be present."
           />
           {variant === "home" && (
             <Reveal>

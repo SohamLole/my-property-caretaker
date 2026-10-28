@@ -29,20 +29,20 @@ def send_lead_notification_email(lead: dict) -> None:
         return
 
     message = EmailMessage()
-    message["Subject"] = f"New Property Assessment Request: {lead['name']}"
+    message["Subject"] = f"New Consultation Request: {lead['name']}"
     message["From"] = settings.smtp_from_email
     message["To"] = settings.lead_notification_email_to
     message.set_content(
         "\n".join(
             [
-                "A new property assessment request has been submitted.",
+                "A new consultation request has been submitted through My Property Caretaker.",
                 "",
                 f"Lead ID: {lead['id']}",
                 f"Name: {lead['name']}",
                 f"Email: {lead['email']}",
                 f"Phone: {lead['phone']}",
-                f"Property Location: {lead['property_location']}",
-                f"Property Type: {lead.get('property_type') or 'Not specified'}",
+                f"Primary Property / Asset Location: {lead['property_location']}",
+                f"Service / Property Type: {lead.get('property_type') or 'Not specified'}",
                 f"Message: {lead.get('message') or 'Not provided'}",
                 f"Submitted At: {lead['created_at']}",
             ]

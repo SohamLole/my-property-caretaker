@@ -27,14 +27,14 @@ export default function FinalCTA() {
         </h2>
         <Reveal delay={0.15}>
           <p className="mx-auto mt-7 max-w-2xl font-sans text-lg leading-relaxed text-ivory/70">
-            Book a Property Assessment. We&rsquo;ll visit, listen, and prepare a tailored stewardship
-            plan — no obligation, complete transparency.
+            Book an initial consultation. We&rsquo;ll listen, understand your property and family priorities,
+            and prepare a clear next-step plan — no obligation, complete transparency.
           </p>
         </Reveal>
         <Reveal delay={0.25}>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <Link to="/book" data-testid="final-cta-book" className="group inline-flex items-center justify-center gap-2 rounded-full bg-gold px-8 py-4 font-sans text-sm font-medium text-dark-forest transition-transform duration-300 hover:-translate-y-0.5">
-              Book Property Assessment
+              Book Consultation
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
             <Link to="/services" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-8 py-4 font-sans text-sm font-medium text-white transition-colors duration-300 hover:bg-white/10">

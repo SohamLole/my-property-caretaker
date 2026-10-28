@@ -82,6 +82,10 @@ agenthub/agents/youtube/db
 
 # Build caches
 .cache/
+.audit_tmp/
+.pip-audit-cache/
+backend/.pip-audit-cache/
+.pytest_tmp/
 
 memory/test_credentials.md
 

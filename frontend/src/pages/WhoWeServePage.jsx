@@ -10,7 +10,7 @@ export default function WhoWeServePage() {
       <PageHero
         eyebrow="Who We Serve"
         lines={["Trusted by those", "who cannot be there"]}
-        intro="From NRIs and senior citizens to banks, builders and family trusts — we care for property on behalf of those who value it most."
+        intro="From NRIs and senior citizens to banks, builders, families and private trusts — we protect property today and help coordinate how it serves the next generation."
         image={IMAGES.mansion}
       />
       <WhoWeServeSection variant="full" />

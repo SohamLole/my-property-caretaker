@@ -13,7 +13,7 @@ function Logo({ onClick, top }) {
   return (
     <Link to="/" onClick={onClick} data-testid="nav-logo" className="flex items-center gap-2.5 group">
       <img
-            src={top ? SITE_IMAGES.logo?.src || "" : SITE_IMAGES.logo2?.src || ""}
+            src={top ? SITE_IMAGES.logo?.src || "" : SITE_IMAGES.logo?.src || ""}
             alt={SITE_IMAGES.logo?.alt || "My Property Caretaker"}
             className="h-[3rem] w-[5rem] object-cover"
             loading="lazy"
@@ -72,7 +72,6 @@ export default function Navbar() {
           <Logo top={top} />
 
           <nav className="hidden items-center gap-9 lg:flex">
-            <NavLink to="/pg" className={`nav-underline font-sans text-xs font-medium uppercase tracking-[0.16em] ${top ? "text-white" : "text-ink/80 hover:text-forest"}`}>Find a PG</NavLink>
             {NAV_LINKS.map((l) => (
               <NavLink
                 key={l.to}
@@ -106,7 +105,7 @@ export default function Navbar() {
               </button>
             )}
             <Link to="/book" data-testid="nav-book-cta" className={`btn-primary !py-2.5 !px-6 text-xs uppercase tracking-[0.14em] transition-colors ${top ? "text-white" : ""}`}>
-              Book Assessment
+              Book Consultation
             </Link>
           </div>
 
@@ -143,7 +142,6 @@ export default function Navbar() {
                             </button>
                           </div>
             <nav className="container-lux mt-8 flex flex-col gap-2">
-              <Link to="/pg" onClick={() => setOpen(false)} className="block border-b border-line py-4 font-serif text-3xl text-ink">Find a PG</Link>
               {NAV_LINKS.map((l, i) => (
                 <motion.div
                   key={l.to}
@@ -171,7 +169,7 @@ export default function Navbar() {
                   </button>
                 )}
                 <Link to="/book" onClick={() => setOpen(false)} className="btn-primary w-full" data-testid="mobile-book-cta">
-                  Book Property Assessment
+                  Book Consultation
                 </Link>
               </div>
             </nav>

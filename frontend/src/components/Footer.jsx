@@ -60,6 +60,11 @@ export default function Footer() {
           <p className="font-sans text-xs text-ivory/50">Copyright {year} My Property Caretaker. All rights reserved.</p>
           <p className="font-sans text-xs uppercase tracking-[0.2em] text-ivory/50">Protect - Monitor - Manage - Represent</p>
         </div>
+        <p className="mt-6 max-w-5xl font-sans text-[11px] leading-5 text-ivory/40">
+          Builders and lawyers work together on our team to manage property and legacy matters from start
+          to finish. My Property Caretaker is not a law firm; enrolled advocates handle legal advice,
+          drafting and representation where these are part of your plan.
+        </p>
       </div>
     </footer>
   );

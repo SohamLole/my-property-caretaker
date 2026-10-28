@@ -12,8 +12,6 @@ import CorporatePortal from "@/pages/CorporatePortal";
 import Home from "@/pages/Home";
 import HowItWorksPage from "@/pages/HowItWorksPage";
 import OperationsPortal, { OperationsLogin } from "@/pages/OperationsPortal";
-import PublicPGDetails from "@/pages/PublicPGDetails";
-import PublicPGSearch from "@/pages/PublicPGSearch";
 import ServicesPage from "@/pages/ServicesPage";
 import TenantActivation from "@/pages/TenantActivation";
 import TenantLogin from "@/pages/TenantLogin";
@@ -42,8 +40,6 @@ export default function AppRoutes() {
         <Route path="/why-choose" element={<Navigate to="/why-choose-us" replace />} />
         <Route path="/why-choose-us" element={<WhyChooseUsPage />} />
         <Route path="/book" element={<BookAssessment />} />
-        <Route path="/pg" element={<PublicPGSearch />} />
-        <Route path="/pg/:slug" element={<PublicPGDetails />} />
       </Route>
 
       <Route path="/login" element={<CorporateLogin />} />

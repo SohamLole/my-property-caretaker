@@ -5,8 +5,11 @@ import { ArrowUpRight } from "lucide-react";
 import SectionHeader from "@/components/sections/SectionHeader";
 import { Reveal, stagger, staggerItem } from "@/components/Reveal";
 import { WHY_US } from "@/data/content";
+import WhyUsStory from "@/components/sections/WhyUsStory";
 
 export default function WhyChooseUsSection({ variant = "home" }) {
+  if (variant === "full") return <WhyUsStory />;
+
   const items = variant === "home" ? WHY_US.slice(0, 3) : WHY_US;
   return (
     <section data-testid="why-choose-us" className={`${variant === "home" ? "bg-parchment" : "bg-ivory"} py-16 md:py-20 lg:py-28`}>

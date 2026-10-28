@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -156,6 +156,12 @@ class Tenancy(Base):
 
 class BillingAccount(Base):
     __tablename__ = "billing_accounts"
+    __table_args__ = (
+        CheckConstraint(
+            "(corporate_account_id IS NOT NULL) <> (tenant_id IS NOT NULL)",
+            name="ck_billing_account_single_owner",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     corporate_account_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("corporate_accounts.id", ondelete="CASCADE"), nullable=True, index=True)
@@ -212,7 +218,17 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String(24), index=True)
     unallocated_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     reversal_status: Mapped[str | None] = mapped_column(String(24), nullable=True)
-    gateway_attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, unique=True, index=True)
+    gateway_attempt_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey(
+            "gateway_payment_attempts.id",
+            name="fk_payments_gateway_attempt",
+            use_alter=True,
+        ),
+        nullable=True,
+        unique=True,
+        index=True,
+    )
 
 
 class PaymentAllocation(Base):
@@ -285,7 +301,15 @@ class PartnerProperty(Base):
 
 class PropertyAdminMembership(Base):
     __tablename__ = "property_admin_memberships"
-    __table_args__ = (UniqueConstraint("property_id", "user_id"),)
+    __table_args__ = (
+        UniqueConstraint("property_id", "user_id"),
+        Index(
+            "uq_property_admin_active_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'ACTIVE'"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     property_id: Mapped[str] = mapped_column(String(36), ForeignKey("properties.id", ondelete="CASCADE"), index=True)
@@ -347,6 +371,14 @@ class BookingStatusHistory(Base):
 
 class InventoryHold(Base):
     __tablename__ = "inventory_holds"
+    __table_args__ = (
+        Index(
+            "uq_inventory_holds_active_bed",
+            "bed_inventory_unit_id",
+            unique=True,
+            postgresql_where=text("status = 'ACTIVE'"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     booking_application_id: Mapped[str] = mapped_column(String(36), ForeignKey("booking_applications.id", ondelete="CASCADE"), unique=True, index=True)
@@ -358,10 +390,18 @@ class InventoryHold(Base):
 
 class Reservation(Base):
     __tablename__ = "reservations"
+    __table_args__ = (
+        Index(
+            "uq_reservations_active_bed",
+            "bed_inventory_unit_id",
+            unique=True,
+            postgresql_where=text("status IN ('AWAITING_PAYMENT', 'CONFIRMED', 'ACTIVE')"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     booking_application_id: Mapped[str] = mapped_column(String(36), ForeignKey("booking_applications.id"), unique=True, index=True)
-    bed_inventory_unit_id: Mapped[str] = mapped_column(String(36), ForeignKey("bed_inventory_units.id"), unique=True, index=True)
+    bed_inventory_unit_id: Mapped[str] = mapped_column(String(36), ForeignKey("bed_inventory_units.id"), index=True)
     tenant_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("tenants.id"), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(32), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -426,7 +466,10 @@ class GatewayEvent(Base):
 
 class Review(Base):
     __tablename__ = "reviews"
-    __table_args__ = (UniqueConstraint("tenancy_id"),)
+    __table_args__ = (
+        UniqueConstraint("tenancy_id"),
+        CheckConstraint("rating BETWEEN 1 AND 5", name="ck_reviews_rating"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     tenancy_id: Mapped[str] = mapped_column(String(36), ForeignKey("tenancies.id"), index=True)

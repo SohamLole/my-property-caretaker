@@ -291,7 +291,21 @@ def create_marketplace_router(current_user_dependency: Callable) -> APIRouter:
         prior = db.execute(select(GatewayOrder).where(GatewayOrder.idempotency_key == idempotency)).scalar_one_or_none()
         if prior and prior.status == "PAID": raise HTTPException(status_code=409, detail="This invoice payment is already confirmed")
         order = GatewayOrder(id=local_id, billing_account_id=bill.id, invoice_id=invoice.id, provider="RAZORPAY", provider_order_id=f"pending_{local_id}", idempotency_key=idempotency if prior is None else f"{idempotency}:{secrets.token_hex(4)}", amount_subunits=amount_subunits, currency=bill.currency, purpose=invoice.purpose, status="CREATING")
-        db.add(order); db.commit()
+        db.add(order)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            concurrent = db.execute(
+                select(GatewayOrder).where(
+                    GatewayOrder.invoice_id == invoice.id,
+                    GatewayOrder.amount_subunits == amount_subunits,
+                    GatewayOrder.status.in_(["CREATED", "PENDING_VERIFICATION"]),
+                ).order_by(GatewayOrder.created_at.desc())
+            ).scalars().first()
+            if concurrent:
+                return CheckoutOrderProjection(configured=True, message="Checkout order ready", gateway_order_id=concurrent.id, provider_order_id=concurrent.provider_order_id, key_id=settings.razorpay_key_id, amount_subunits=concurrent.amount_subunits, currency=concurrent.currency, invoice_number=invoice.invoice_number, purpose=invoice.purpose)
+            raise HTTPException(status_code=409, detail="Payment order creation is already in progress; retry shortly")
         try:
             created = provider.create_order(amount_subunits=amount_subunits, currency=bill.currency, receipt=f"gw_{local_id.replace('-', '')}"[:40], notes={"invoice": invoice.invoice_number, "gateway_order": local_id})
         except (GatewayConfigurationError, GatewayRequestError):

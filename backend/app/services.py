@@ -61,9 +61,9 @@ def seed_user(db: Session, email: str, password: str, name: str, role: str) -> N
 
 
 def seed_default_users(db: Session) -> None:
-    seed_user(db, settings.admin_email, settings.admin_password, "Admin", "admin")
-    if settings.app_env == "production":
+    if settings.app_env == "production" or not settings.seed_development_fixtures:
         return
+    seed_user(db, settings.admin_email, settings.admin_password, "Admin", "admin")
     seed_user(
         db,
         settings.demo_client_email,

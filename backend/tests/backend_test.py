@@ -76,6 +76,28 @@ class TestAuth:
         r = s.get(f"{API}/auth/me")
         assert r.status_code == 401
 
+    def test_browser_cookie_is_http_only_and_origin_protected(self):
+        browser = requests.Session()
+        origin = "http://localhost:3000"
+        login = browser.post(
+            f"{API}/auth/login",
+            json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
+            headers={"Origin": origin},
+        )
+        assert login.status_code == 200, login.text
+        cookie = login.headers.get("set-cookie", "").lower()
+        assert "httponly" in cookie and "samesite=lax" in cookie
+        assert browser.get(f"{API}/auth/me").status_code == 200
+
+        bookings = browser.get(f"{API}/operations/booking-applications")
+        assert bookings.status_code == 200, bookings.text
+        booking_id = bookings.json()[0]["id"]
+        rejected = browser.patch(
+            f"{API}/operations/booking-applications/{booking_id}",
+            json={"action": "UNDER_REVIEW"},
+        )
+        assert rejected.status_code == 403
+
 
 # --- Leads ---
 class TestLeads:
@@ -148,3 +170,37 @@ class TestLeads:
             headers={"Authorization": f"Bearer {client_token}"},
         )
         assert r.status_code == 403
+
+
+class TestAuthorizationMatrix:
+    @staticmethod
+    def token(alias: str) -> str:
+        response = requests.post(
+            f"{API}/auth/login", json={"email": alias, "password": alias}
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["token"]
+
+    def test_booking_scope_is_server_derived(self):
+        property_admin = requests.get(
+            f"{API}/operations/booking-applications",
+            headers={"Authorization": f"Bearer {self.token('2')}"},
+        )
+        partner = requests.get(
+            f"{API}/operations/booking-applications",
+            headers={"Authorization": f"Bearer {self.token('4')}"},
+        )
+        assert property_admin.status_code == 200, property_admin.text
+        assert partner.status_code == 200, partner.text
+        assert property_admin.json()
+        assert partner.json()
+        assert {row["ownership_type"] for row in property_admin.json()} == {"APNASTAY"}
+        assert {row["ownership_type"] for row in partner.json()} == {"PARTNER"}
+
+    @pytest.mark.parametrize("alias", ["3", "5"])
+    def test_tenant_and_corporate_cannot_access_booking_operations(self, alias):
+        response = requests.get(
+            f"{API}/operations/booking-applications",
+            headers={"Authorization": f"Bearer {self.token(alias)}"},
+        )
+        assert response.status_code == 403

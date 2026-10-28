@@ -9,8 +9,8 @@ export default function HowItWorksPage() {
     <div data-testid="how-it-works-page">
       <PageHero
         eyebrow="How It Works"
-        lines={["From first visit", "to continuous care"]}
-        intro="A calm, structured process designed to earn your trust at every step — and keep it for years to come."
+        lines={["From first call", "to care you can follow"]}
+        intro="See what you share, what we do and what you receive at every stage of your property or legacy plan."
         image={IMAGES.remoteOwner}
       />
       <HowItWorksSection variant="full" />

@@ -164,7 +164,8 @@ def partner_scope(
                 select(Property)
                 .join(PartnerProperty)
                 .where(
-                    PartnerProperty.partner_organization_id.in_(organization_ids)
+                    PartnerProperty.partner_organization_id.in_(organization_ids),
+                    Property.ownership_type == "PARTNER",
                 )
                 .order_by(Property.name)
             ).scalars()
@@ -181,9 +182,12 @@ def booking_operation_property_ids(db: Session, user: User) -> set[str] | None:
     if user.role == "property_admin":
         property_ids = set(
             db.execute(
-                select(PropertyAdminMembership.property_id).where(
+                select(PropertyAdminMembership.property_id)
+                .join(Property, Property.id == PropertyAdminMembership.property_id)
+                .where(
                     PropertyAdminMembership.user_id == user.id,
                     PropertyAdminMembership.status == "ACTIVE",
+                    Property.ownership_type == "APNASTAY",
                 )
             ).scalars()
         )
@@ -200,8 +204,11 @@ def booking_operation_property_ids(db: Session, user: User) -> set[str] | None:
         )
         return set(
             db.execute(
-                select(PartnerProperty.property_id).where(
-                    PartnerProperty.partner_organization_id.in_(organization_ids)
+                select(PartnerProperty.property_id)
+                .join(Property, Property.id == PartnerProperty.property_id)
+                .where(
+                    PartnerProperty.partner_organization_id.in_(organization_ids),
+                    Property.ownership_type == "PARTNER",
                 )
             ).scalars()
         )

@@ -5,8 +5,11 @@ import { ArrowUpRight } from "lucide-react";
 import SectionHeader from "@/components/sections/SectionHeader";
 import { Reveal, stagger, staggerItem } from "@/components/Reveal";
 import { STEPS } from "@/data/content";
+import ProcessJourney from "@/components/sections/ProcessJourney";
 
 export default function HowItWorksSection({ variant = "home" }) {
+  if (variant === "full") return <ProcessJourney />;
+
   const isHome = variant === "home";
   return (
     <section data-testid="how-it-works" className={`${isHome ? "bg-parchment" : "bg-ivory"} py-16 md:py-20 lg:py-28`}>
@@ -15,8 +18,8 @@ export default function HowItWorksSection({ variant = "home" }) {
           <SectionHeader
             chapter="05"
             eyebrow="How It Works"
-            lines={["From first visit", "to continuous care"]}
-            intro="A calm, structured process designed to earn your trust at every step — and keep it for years."
+            lines={["From first call", "to continuous care"]}
+            intro="Six clear stages take your request from the first conversation to an agreed plan, documented work and ongoing review."
           />
           {isHome && (
             <Reveal>

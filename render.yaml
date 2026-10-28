@@ -5,26 +5,26 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: python -m alembic upgrade head && python -m uvicorn server:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /health
+    healthCheckPath: /health/ready
     envVars:
       - key: APP_ENV
         value: production
+      - key: SEED_DEVELOPMENT_FIXTURES
+        value: "false"
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
         sync: false
       - key: ADMIN_EMAIL
         value: admin@mypropertycaretaker.com
-      - key: ADMIN_PASSWORD
-        sync: false
-      - key: DEMO_CLIENT_EMAIL
-        value: client@mypropertycaretaker.com
-      - key: DEMO_CLIENT_PASSWORD
-        sync: false
       - key: CORS_ORIGINS
         value: https://mypropertycaretaker.com,https://www.mypropertycaretaker.com
+      - key: FRONTEND_URL
+        value: https://mypropertycaretaker.com
+      - key: BUSINESS_TIMEZONE
+        value: Asia/Kolkata
       - key: LEAD_NOTIFICATION_EMAIL_TO
-        value: alerts@example.com
+        value: mypropertycaretaker.india@gmail.com
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
@@ -36,4 +36,12 @@ services:
       - key: SMTP_PASSWORD
         sync: false
       - key: SMTP_FROM_EMAIL
-        value: alerts@example.com
+        value: mypropertycaretaker.india@gmail.com
+      - key: RAZORPAY_MODE
+        value: production
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false

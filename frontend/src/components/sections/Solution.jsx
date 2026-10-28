@@ -9,7 +9,7 @@ import { IMAGES } from "@/data/content";
 const POINTS = [
   "A single, accountable local representative for your property",
   "Trained field engineers conducting geo-tagged inspections",
-  "Legal foresight to prevent disputes before they begin",
+  "Lawyer-coordinated support for disputes, wills and private trusts",
   "Every action documented and delivered to your dashboard",
 ];
 

@@ -8,17 +8,10 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
 
   const loadMe = useCallback(async () => {
-    const token = localStorage.getItem("mpc_token");
-    if (!token) {
-      setUser(false);
-      setReady(true);
-      return;
-    }
     try {
       const { data } = await api.get("/auth/me");
       setUser(data);
     } catch {
-      localStorage.removeItem("mpc_token");
       setUser(false);
     } finally {
       setReady(true);
@@ -31,20 +24,18 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
-    localStorage.setItem("mpc_token", data.token);
     setUser(data.user);
     return data.user;
   };
 
   const register = async (name, email, password) => {
     const { data } = await api.post("/auth/register", { name, email, password });
-    localStorage.setItem("mpc_token", data.token);
     setUser(data.user);
     return data.user;
   };
 
-  const logout = () => {
-    localStorage.removeItem("mpc_token");
+  const logout = async () => {
+    try { await api.post("/auth/logout"); } catch { /* local state still clears */ }
     setUser(false);
   };
 

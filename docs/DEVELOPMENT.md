@@ -2,9 +2,9 @@
 
 ## Runtimes
 
-- Python 3.11+ and PostgreSQL for the backend
-- Node.js 22+ and npm for web/mobile
-- Android Studio or Xcode only when running native builds
+- Python 3.11.9 (`backend/.python-version`) and PostgreSQL 15+ for the backend
+- Node.js 24.13.0 (`.nvmrc`) and npm 11 for web/mobile; Node 22â€“24 is supported
+- Android Studio/JDK for Android native builds; macOS plus Xcode is required for iOS
 
 ## Backend
 
@@ -12,12 +12,21 @@ From `backend/`, create a virtual environment, install `requirements.txt`, copy 
 
 ```powershell
 python -m venv venv
-venv\Scripts\pip.exe install -r requirements.txt
+venv\Scripts\pip.exe install -r requirements-dev.txt
 venv\Scripts\alembic.exe upgrade head
 venv\Scripts\python.exe -m uvicorn server:app --reload --port 8000
 ```
 
 Create schema changes with a new Alembic revision and validate the full migration chain; do not use `db push`, edit historical revisions, or recreate the schema.
+
+The configured PostgreSQL role can validate the entire chain without touching the development database when it has `CREATE DATABASE` permission:
+
+```powershell
+venv\Scripts\python.exe scripts\validate_migrations.py
+venv\Scripts\python.exe scripts\run_integration.py
+```
+
+Both commands create a uniquely named disposable database and drop it in a `finally` block.
 
 ReportLab and openpyxl are installed with the backend requirements. Reporting runs inside FastAPI and needs no separate Python service or office software.
 
@@ -29,7 +38,7 @@ npm install
 npm run dev
 ```
 
-Set `VITE_BACKEND_URL` when the API is not `http://localhost:8000`.
+Set `VITE_BACKEND_URL` when the API is not `http://localhost:8000`. A production build fails unless this value is an explicit HTTPS URL.
 
 ## Mobile
 
@@ -54,4 +63,6 @@ Numeric aliases are accepted only when `APP_ENV` is not `production`:
 - `4 / 4` — Partner Owner
 - `5 / 5` — Corporate Finance
 
-Fixture creation is also development-only apart from the explicitly configured administrator. Never add these aliases or fixture passwords to production UI.
+Fixture and default-account creation is development-only. Never add these aliases or fixture passwords to production UI.
+
+Set `SEED_DEVELOPMENT_FIXTURES=false` to run development without fixtures. Production rejects any attempt to enable this switch and never seeds accounts at startup. Provision the first Super Admin through a controlled database/operations procedure before deployment; do not use the development seed.

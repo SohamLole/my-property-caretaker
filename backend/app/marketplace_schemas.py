@@ -114,10 +114,10 @@ class CheckoutOrderProjection(BaseModel):
 
 
 class CheckoutVerification(BaseModel):
-    gateway_order_id: str
-    razorpay_order_id: str
-    razorpay_payment_id: str
-    razorpay_signature: str
+    gateway_order_id: str = Field(min_length=1, max_length=100)
+    razorpay_order_id: str = Field(min_length=1, max_length=100)
+    razorpay_payment_id: str = Field(min_length=1, max_length=100)
+    razorpay_signature: str = Field(min_length=1, max_length=256)
 
 
 class PaymentVerificationResult(BaseModel):
