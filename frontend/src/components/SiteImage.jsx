@@ -41,9 +41,11 @@ export default function SiteImage({
   alt,
   className,
   compact = false,
+  onError,
   ...props
 }) {
   const asset = SITE_IMAGES[imageKey];
+  const [failedSrc, setFailedSrc] = React.useState(null);
 
   if (!asset) {
     throw new Error(`Unknown image key: ${imageKey}`);
@@ -51,12 +53,16 @@ export default function SiteImage({
 
   const resolvedAlt = alt ?? asset.alt;
 
-  if (asset.src) {
+  if (asset.src && failedSrc !== asset.src) {
     return (
       <img
         src={asset.src}
         alt={resolvedAlt}
         className={className}
+        onError={(event) => {
+          setFailedSrc(asset.src);
+          onError?.(event);
+        }}
         {...props}
       />
     );

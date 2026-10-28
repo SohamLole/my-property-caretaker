@@ -42,7 +42,7 @@ def send_lead_notification_email(lead: dict) -> None:
                 f"Email: {lead['email']}",
                 f"Phone: {lead['phone']}",
                 f"Primary Property / Asset Location: {lead['property_location']}",
-                f"Service / Property Type: {lead.get('property_type') or 'Not specified'}",
+                f"Property / Asset Type: {lead.get('property_type') or 'Not specified'}",
                 f"Message: {lead.get('message') or 'Not provided'}",
                 f"Submitted At: {lead['created_at']}",
             ]

@@ -32,7 +32,7 @@ export default function PageHero({ eyebrow, lines, intro, image }) {
             transition={{ duration: 1.1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="relative overflow-hidden rounded-[24px] border border-line shadow-[0_30px_70px_-30px_rgba(0,0,0,0.3)]"
           >
-            <SiteImage imageKey={image} className="h-[340px] w-full object-cover md:h-[440px]" />
+            <SiteImage imageKey={image} alt="" className="h-[340px] w-full object-cover md:h-[440px]" />
             <div className="absolute inset-0 bg-gradient-to-t from-dark-forest/30 to-transparent" />
           </motion.div>
         )}

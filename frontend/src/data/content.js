@@ -165,12 +165,12 @@ export const FAQS = [
 ];
 
 export const PROPERTY_TYPES = [
-  "Will & Succession Planning",
-  "Private Trust Planning",
   "Villa / Independent House",
   "Apartment",
   "Plot / Land",
-  "Commercial",
+  "Commercial Property",
   "Multiple Properties",
-  "Other",
+  "Family Assets / Estate",
+  "Trust Property",
+  "Not Sure Yet",
 ];
