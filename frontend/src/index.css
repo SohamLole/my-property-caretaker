@@ -4,6 +4,27 @@
 @tailwind components;
 @tailwind utilities;
 
+.trust-strip-track {
+  display: flex;
+  width: max-content;
+  animation: trust-strip-scroll 42s linear infinite;
+}
+
+.trust-strip-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  white-space: nowrap;
+}
+
+@keyframes trust-strip-scroll {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trust-strip-track { animation: none; }
+}
+
 @layer base {
   :root {
     --background: 40 27% 96%;
