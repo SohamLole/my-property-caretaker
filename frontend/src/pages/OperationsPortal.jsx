@@ -14,15 +14,19 @@ export function OperationsLogin({ partner = false }) {
   const [form, setForm] = useState(partner ? { email: "4", password: "4" } : { email: "2", password: "2" });
   const [error, setError] = useState("");
   useEffect(() => {
-    if (user?.role === (partner ? "partner" : "property_admin")) navigate(partner ? "/partner" : "/admin/operations");
+    if (user?.role === (partner ? "partner" : "property_admin")) navigate(partner ? "/partner" : "/property-admin/operations");
   }, [user, partner, navigate]);
   const submit = async (event) => {
     event.preventDefault();
     try {
       const result = await login(form.email, form.password);
-      const allowed = partner ? result.role === "partner" : ["admin", "property_admin"].includes(result.role);
+      if (!partner && result.role === "admin") {
+        navigate("/admin");
+        return;
+      }
+      const allowed = partner ? result.role === "partner" : result.role === "property_admin";
       if (!allowed) throw new Error("This account does not have the required operations role.");
-      navigate(partner ? "/partner" : "/admin/operations");
+      navigate(partner ? "/partner" : "/property-admin/operations");
     } catch (err) { setError(formatApiError(err.response?.data?.detail) || err.message); }
   };
   return <main className="grid min-h-screen place-items-center bg-[#f5f7fb] p-6 font-corporate">
@@ -102,7 +106,7 @@ export default function OperationsPortal() {
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const action = async (id, next) => { try { await api.patch(`/operations/booking-applications/${id}`, { action: next }); toast.success(`Booking ${nice(next)}`); load(); } catch (err) { toast.error(formatApiError(err.response?.data?.detail)); } };
   const moderate = async (id, status) => { const reason = window.prompt("Moderation policy note"); if (!reason) return; try { await api.patch(`/admin/reviews/${id}`, { status, reason }); load(); } catch (err) { toast.error(formatApiError(err.response?.data?.detail)); } };
-  const signOut = () => { logout(); navigate(user.role === "partner" ? "/partner/login" : "/admin/login"); };
+  const signOut = () => { logout(); navigate(user.role === "partner" ? "/partner/login" : "/property-admin/login"); };
   const tabs = [{ key: "bookings", label: "Bookings" }, ...(isAdmin ? [{ key: "reviews", label: "Reviews" }] : []), { key: "reports", label: "Reports", icon: BarChart3 }];
   return <div className="min-h-screen bg-[#f5f7fb] font-corporate text-[#172033]"><header className="border-b border-slate-200 bg-white"><div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#12365a] text-white"><Building2 className="h-5 w-5" /></span><div><p className="font-extrabold">APNASTAY Operations</p><p className="text-xs text-slate-500">{user.role === "partner" ? "Partner-owned scope" : user.role === "property_admin" ? "Assigned property scope" : "Super Admin business scope"}</p></div></div><div className="flex items-center gap-4"><div className="flex rounded-xl border border-slate-200 bg-white p-1">{tabs.map((item) => <button key={item.key} onClick={() => setTab(item.key)} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold ${tab === item.key ? "bg-[#12365a] text-white" : "text-slate-600"}`}>{item.icon && <item.icon className="h-4 w-4" />}{item.label}</button>)}</div><button onClick={signOut} className="flex items-center gap-2 text-sm font-bold text-slate-600"><LogOut className="h-4 w-4" />Sign out</button></div></div></header><main className="mx-auto max-w-7xl px-5 py-10"><p className="text-xs font-extrabold uppercase tracking-wider text-[#d95f28]">{tab === "reports" ? "Exact business data" : "Controlled workflow"}</p><h1 className="mt-2 text-3xl font-extrabold">{tab === "reports" ? "Reports & Analytics" : tab === "reviews" ? "Verified stay reviews" : "Booking applications"}</h1><p className="mt-2 max-w-2xl text-sm text-slate-500">{tab === "reports" ? "Private exports from the same authorized records used by this workspace." : "Review scoped records and their status history."}</p>{tab === "reports" ? <ReportsPanel /> : tab === "reviews" ? <ReviewList reviews={reviews} moderate={moderate} /> : <BookingList bookings={bookings} action={action} />}</main></div>;
 }

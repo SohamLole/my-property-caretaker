@@ -8,9 +8,9 @@ import { formatApiError } from "@/lib/api";
 import { IMAGES } from "@/data/content";
 
 export default function AdminLogin() {
-  const { login, user } = useAuth();
+  const { login, logout, user } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "1", password: "1" });
+  const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +27,7 @@ export default function AdminLogin() {
     try {
       const loggedInUser = await login(form.email, form.password);
       if (loggedInUser.role !== "admin") {
+        await logout();
         setError("This account does not have admin access.");
         return;
       }
@@ -47,7 +48,7 @@ export default function AdminLogin() {
     <AuthShell
       eyebrow="Administrator"
       title="Admin access"
-      subtitle="Manage assessment requests and property leads."
+      subtitle="Your private workspace for consultations, operations and client communication."
       image={IMAGES.legal}
     >
       <form onSubmit={submit} data-testid="admin-login-form" className="space-y-5">
@@ -89,11 +90,6 @@ export default function AdminLogin() {
         <Link to="/" className="font-sans text-stone transition-colors hover:text-forest">Back to website</Link>
       </div>
 
-      <div className="mt-8 rounded-xl border border-line bg-parchment/60 p-4">
-        <p className="font-sans text-xs text-stone">
-          <span className="font-semibold text-ink">Development:</span> 1 / 1
-        </p>
-      </div>
     </AuthShell>
   );
 }

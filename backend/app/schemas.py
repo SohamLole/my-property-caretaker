@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationInfo, field_validator
 
 
 class UserPublic(BaseModel):
@@ -68,4 +68,33 @@ class LeadStats(BaseModel):
 class LeadStatusResponse(BaseModel):
     ok: bool
     status: str
+
+
+class LeadMessageCreate(BaseModel):
+    subject: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("subject", "body")
+    @classmethod
+    def nonempty_message(cls, value: str, info: ValidationInfo) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Message content is required")
+        if info.field_name == "subject" and ("\r" in cleaned or "\n" in cleaned):
+            raise ValueError("Subject must be a single line")
+        return cleaned
+
+
+class LeadOutboundMessagePublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    lead_id: str
+    sender_user_id: str | None
+    recipient_email: EmailStr
+    subject: str
+    body: str
+    delivery_status: str
+    created_at: datetime
+    sent_at: datetime | None
 

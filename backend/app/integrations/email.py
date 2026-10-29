@@ -51,6 +51,24 @@ def send_lead_notification_email(lead: dict) -> None:
     _send(message, "lead notification")
 
 
+def send_lead_reply_email(*, recipient: str, subject: str, body: str) -> None:
+    """Send an admin-written message; callers must handle delivery failures."""
+    if not settings.smtp_username or not settings.smtp_password:
+        raise RuntimeError("SMTP is not configured")
+
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = settings.smtp_from_email
+    message["To"] = recipient
+    message.set_content(body)
+
+    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as smtp:
+        if settings.smtp_use_tls:
+            smtp.starttls()
+        smtp.login(settings.smtp_username, settings.smtp_password)
+        smtp.send_message(message)
+
+
 def send_tenant_invitation_email(
     email: str,
     applicant_name: str,

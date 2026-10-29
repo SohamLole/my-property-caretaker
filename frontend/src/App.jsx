@@ -3,7 +3,6 @@ import React from "react";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import SmoothScroll from "@/components/SmoothScroll";
-import WhatsAppBubble from "@/components/WhatsAppBubble";
 import { Toaster } from "@/components/ui/sonner";
 import AppRoutes from "@/routes/AppRoutes";
 
@@ -28,7 +27,6 @@ function App() {
         <AuthProvider>
           <SmoothScroll />
           <AppRoutes />
-          <WhatsAppBubble />
           <Toaster position="top-right" richColors />
         </AuthProvider>
       </BrowserRouter>

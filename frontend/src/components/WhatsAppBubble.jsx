@@ -22,7 +22,7 @@ function buildWhatsAppUrl(values) {
     `Phone: ${values.phone}`,
     `Email: ${values.email}`,
     `Primary Property / Asset Location: ${values.property_location}`,
-    `Service / Property Type: ${values.property_type || "Not specified"}`,
+    `Property / Asset Type: ${values.property_type || "Not specified"}`,
     `Message: ${values.message || "Not provided"}`,
   ].join("\n");
 
@@ -133,7 +133,7 @@ export default function WhatsAppBubble() {
                 {errors.property_location && <p className="mt-1.5 text-xs text-destructive">{errors.property_location.message}</p>}
               </div>
               <div>
-                <label className={labelCls}>Service / Property Type</label>
+                <label className={labelCls}>Property / Asset Type</label>
                 <select className={fieldCls} defaultValue="" {...register("property_type")}>
                   <option value="" disabled>Select type</option>
                   {PROPERTY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}

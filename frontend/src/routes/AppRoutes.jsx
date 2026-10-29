@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import WhatsAppBubble from "@/components/WhatsAppBubble";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ADMIN_LOGIN_PATH } from "@/config/site";
 import AdminDashboard from "@/pages/AdminDashboard";
@@ -25,6 +26,7 @@ function MarketingLayout() {
       <Navbar />
       <main><Outlet /></main>
       <Footer />
+      <WhatsAppBubble />
     </>
   );
 }
@@ -52,10 +54,12 @@ export default function AppRoutes() {
       <Route path={ADMIN_LOGIN_PATH} element={<AdminLogin />} />
 
       <Route path="/dashboard" element={<ProtectedRoute role="client"><ClientDashboard /></ProtectedRoute>} />
-      <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard view="overview" /></ProtectedRoute>} />
+      <Route path="/admin/bookings" element={<ProtectedRoute role="admin"><AdminDashboard view="consultations" /></ProtectedRoute>} />
+      <Route path="/admin/operations" element={<ProtectedRoute role="admin"><AdminDashboard view="operations" /></ProtectedRoute>} />
       <Route path="/corporate/*" element={<ProtectedRoute role="corporate"><CorporatePortal /></ProtectedRoute>} />
       <Route path="/tenant" element={<ProtectedRoute role="tenant"><TenantPortal /></ProtectedRoute>} />
-      <Route path="/admin/operations" element={<ProtectedRoute role={["admin", "property_admin"]}><OperationsPortal /></ProtectedRoute>} />
+      <Route path="/property-admin/operations" element={<ProtectedRoute role="property_admin"><OperationsPortal /></ProtectedRoute>} />
       <Route path="/partner" element={<ProtectedRoute role="partner"><OperationsPortal /></ProtectedRoute>} />
     </Routes>
   );

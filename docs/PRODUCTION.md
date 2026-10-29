@@ -14,6 +14,8 @@ Run `python -m alembic upgrade head` as a release command before starting Uvicor
 
 Serve the Vite output behind HTTPS and preserve `frontend/public/_headers` (or translate it into equivalent CDN headers). The CSP permits no inline scripts. React style attributes are explicitly allowed by `style-src-attr`; do not broaden `script-src` with `unsafe-inline` or `unsafe-eval`.
 
+The My Property Caretaker admin console uses the `0006_lead_outbound_messages` migration. Sending a client email from a consultation request requires working SMTP credentials; the API returns an error when delivery fails and records the attempt as failed. WhatsApp opens a prepared message for an admin to send manually.
+
 Use structured application logs at the platform boundary and connect an error reporter through the hosting environment. Alert on readiness failures, 5xx rate, Razorpay webhook/verification failures, SMTP failure, and payment reconciliation states. Never log access tokens, invitation tokens, provider secrets, payment signatures, or future identity/document payloads.
 
 ## Provider status

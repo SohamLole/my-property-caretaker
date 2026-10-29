@@ -47,7 +47,7 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const accountHref = user && user.role ? (user.role === "admin" ? "/admin" : user.role === "corporate" ? "/corporate" : user.role === "tenant" ? "/tenant" : user.role === "partner" ? "/partner" : user.role === "property_admin" ? "/admin/operations" : "/dashboard") : null;
+  const accountHref = user && user.role ? (user.role === "admin" ? "/admin" : user.role === "corporate" ? "/corporate" : user.role === "tenant" ? "/tenant" : user.role === "partner" ? "/partner" : user.role === "property_admin" ? "/property-admin/operations" : "/dashboard") : null;
   const accountLabel = user && user.role ? (user.role === "admin" ? "Admin Console" : user.role === "corporate" ? "Corporate Portal" : user.role === "tenant" ? "Tenant Portal" : user.role === "partner" ? "Partner Requests" : "My Dashboard") : "";
 
   const location = useLocation();

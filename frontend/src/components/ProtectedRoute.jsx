@@ -18,7 +18,7 @@ export default function ProtectedRoute({ children, role }) {
 
   const allowed = !role || (Array.isArray(role) ? role.includes(user.role) : user.role === role);
   if (!allowed) {
-    const destination = user.role === "admin" ? "/admin" : user.role === "corporate" ? "/corporate" : user.role === "tenant" ? "/tenant" : user.role === "partner" ? "/partner" : user.role === "property_admin" ? "/admin/operations" : "/dashboard";
+    const destination = user.role === "admin" ? "/admin" : user.role === "corporate" ? "/corporate" : user.role === "tenant" ? "/tenant" : user.role === "partner" ? "/partner" : user.role === "property_admin" ? "/property-admin/operations" : "/dashboard";
     return <Navigate to={destination} replace />;
   }
 
