@@ -2,9 +2,9 @@
 
 ## Configuration and fail-closed rules
 
-Production requires `APP_ENV=production`, PostgreSQL, an HTTPS `FRONTEND_URL`, HTTPS-only `CORS_ORIGINS`, a random `JWT_SECRET` of at least 32 bytes, and `SEED_DEVELOPMENT_FIXTURES=false`. The web build requires an HTTPS `VITE_BACKEND_URL`; both mobile release builds require an HTTPS `EXPO_PUBLIC_API_URL`. Development aliases and fixture seeding are unavailable in production.
+Production requires `APP_ENV=production`, PostgreSQL, an HTTPS `FRONTEND_URL`, HTTPS-only `CORS_ORIGINS`, a random `JWT_SECRET` of at least 32 bytes, and `SEED_DEVELOPMENT_FIXTURES=false`. The Netlify web build sends browser API requests to its own `/api` path, which `_redirects` proxies to Render; `VITE_BACKEND_URL` is only used by local development. Both mobile release builds require an HTTPS `EXPO_PUBLIC_API_URL`. Development aliases and fixture seeding are unavailable in production.
 
-Browser sessions use an HttpOnly, Secure, SameSite cookie in production. Cookie-authenticated mutations require a trusted `Origin`; native apps continue to use bearer tokens stored by Expo SecureStore. Put the API and web app under the same registrable site so SameSite cookie behavior is reliable. TLS termination must preserve the original HTTPS scheme.
+Browser sessions use an HttpOnly, Secure, SameSite cookie in production. Cookie-authenticated mutations require a trusted `Origin`; native apps continue to use bearer tokens stored by Expo SecureStore. Netlify's `/api/*` rewrite makes browser API calls first-party so the session cookie works even though Render hosts the backend. Keep that rule before the SPA fallback, and preserve the backend's `Cache-Control: no-store` responses for private data. TLS termination must preserve the original HTTPS scheme.
 
 Razorpay credentials must be all-or-nothing. If production checkout is enabled, use live-mode key ID/secret plus a webhook secret. SMTP username/password are also all-or-nothing. Missing providers remain unavailable; the application does not simulate delivery or payment success.
 

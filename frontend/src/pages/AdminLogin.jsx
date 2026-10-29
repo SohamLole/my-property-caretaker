@@ -34,7 +34,7 @@ export default function AdminLogin() {
       toast.success("Welcome, Admin");
       navigate("/admin", { replace: true });
     } catch (errorValue) {
-      setError(formatApiError(errorValue.response?.data?.detail) || errorValue.message);
+      setError(errorValue.response ? formatApiError(errorValue.response.data?.detail) : errorValue.message);
     } finally {
       setLoading(false);
     }

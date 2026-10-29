@@ -14,7 +14,7 @@ From the repository root and `frontend/` respectively:
 
 ```powershell
 npm run mobile:typecheck
-$env:VITE_BACKEND_URL='https://api.example.com'; npm run build
+npm run build
 npm audit --omit=dev
 ```
 

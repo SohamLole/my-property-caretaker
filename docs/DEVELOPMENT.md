@@ -38,7 +38,7 @@ npm install
 npm run dev
 ```
 
-Set `VITE_BACKEND_URL` when the API is not `http://localhost:8000`. A production build fails unless this value is an explicit HTTPS URL.
+Set `VITE_BACKEND_URL` when the local API is not `http://localhost:8000`. Production browser builds use the site's own `/api` proxy and do not read this setting.
 
 ## Mobile
 

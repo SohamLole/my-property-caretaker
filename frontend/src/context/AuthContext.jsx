@@ -23,15 +23,27 @@ export function AuthProvider({ children }) {
   }, [loadMe]);
 
   const login = async (email, password) => {
-    const { data } = await api.post("/auth/login", { email, password });
-    setUser(data.user);
-    return data.user;
+    await api.post("/auth/login", { email, password });
+    try {
+      const session = await api.get("/auth/me");
+      setUser(session.data);
+      return session.data;
+    } catch (error) {
+      setUser(false);
+      throw new Error("Sign-in could not establish a browser session. Please try again or contact support.", { cause: error });
+    }
   };
 
   const register = async (name, email, password) => {
-    const { data } = await api.post("/auth/register", { name, email, password });
-    setUser(data.user);
-    return data.user;
+    await api.post("/auth/register", { name, email, password });
+    try {
+      const session = await api.get("/auth/me");
+      setUser(session.data);
+      return session.data;
+    } catch (error) {
+      setUser(false);
+      throw new Error("Registration succeeded, but the browser session could not be established. Please sign in again.", { cause: error });
+    }
   };
 
   const logout = async () => {

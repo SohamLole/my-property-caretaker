@@ -26,7 +26,7 @@ export default function CorporateLogin() {
       }
       navigate("/corporate", { replace: true });
     } catch (requestError) {
-      setError(formatApiError(requestError.response?.data?.detail));
+      setError(requestError.response ? formatApiError(requestError.response.data?.detail) : requestError.message);
     } finally { setLoading(false); }
   };
 

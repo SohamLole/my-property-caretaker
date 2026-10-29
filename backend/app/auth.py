@@ -77,6 +77,7 @@ def _set_session_cookie(request: Request, response: Response, token: str) -> Non
 
 @router.post("/register", response_model=AuthResponse)
 def register(body: RegisterInput, request: Request, response: Response, db: Session = Depends(get_db)) -> AuthResponse:
+    response.headers["Cache-Control"] = "no-store"
     enforce_rate_limit(request, namespace="register", identity=str(body.email), limit=settings.auth_rate_limit)
     email = body.email.lower().strip()
     if get_user_by_email(db, email):
@@ -92,6 +93,7 @@ def register(body: RegisterInput, request: Request, response: Response, db: Sess
 
 @router.post("/login", response_model=AuthResponse)
 def login(body: LoginInput, request: Request, response: Response, db: Session = Depends(get_db)) -> AuthResponse:
+    response.headers["Cache-Control"] = "no-store"
     enforce_rate_limit(request, namespace="login", identity=body.email, limit=settings.auth_rate_limit)
     email = body.email.lower().strip()
     development_alias = False
@@ -127,5 +129,6 @@ def logout(response: Response) -> Response:
 
 
 @router.get("/me", response_model=UserPublic)
-def me(user: User = Depends(get_current_user)) -> UserPublic:
+def me(response: Response, user: User = Depends(get_current_user)) -> UserPublic:
+    response.headers["Cache-Control"] = "no-store"
     return serialize_user(user)

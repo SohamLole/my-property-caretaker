@@ -37,7 +37,7 @@ export default function Login() {
         navigate("/dashboard", { replace: true });
       }
     } catch (err) {
-      setError(formatApiError(err.response?.data?.detail) || err.message);
+      setError(err.response ? formatApiError(err.response.data?.detail) : err.message);
     } finally {
       setLoading(false);
     }

@@ -101,7 +101,7 @@ export default function AdminDashboard({ view = "overview" }) {
   const [activeId, setActiveId] = useState(null);
   const activeIdRef = useRef(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [messages, setMessages] = useState([]);
@@ -116,10 +116,12 @@ export default function AdminDashboard({ view = "overview" }) {
     try {
       const { data } = await api.get("/leads");
       setLeads(data);
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
-      toast.error("Consultation requests could not be loaded.");
+      setLoadError("");
+    } catch (error) {
+      const message = error.response?.status === 401
+        ? "Your admin session has expired. Please sign out and sign in again."
+        : "Consultation requests could not be loaded. Check the connection and refresh.";
+      setLoadError(message);
     } finally {
       setLoading(false);
     }
@@ -142,6 +144,12 @@ export default function AdminDashboard({ view = "overview" }) {
   }, []);
 
   useEffect(() => { loadLeads(); }, [loadLeads]);
+  useEffect(() => {
+    const refreshWhenVisible = () => { if (document.visibilityState === "visible") loadLeads(); };
+    window.addEventListener("focus", refreshWhenVisible);
+    const timer = window.setInterval(refreshWhenVisible, 30000);
+    return () => { window.removeEventListener("focus", refreshWhenVisible); window.clearInterval(timer); };
+  }, [loadLeads]);
   useEffect(() => {
     if (!leads.length) { setActiveId(null); return; }
     if (!activeId || !leads.some((lead) => lead.id === activeId)) setActiveId(leads[0].id);
@@ -288,7 +296,7 @@ export default function AdminDashboard({ view = "overview" }) {
               </div>
 
               {loading ? <div className="p-14 text-center font-sans text-sm text-stone">Loading requests...</div>
-                : loadError ? <div className="p-12 text-center font-sans text-sm text-stone">Requests could not be loaded. Check the connection and refresh.</div>
+                : loadError ? <div className="p-12 text-center font-sans text-sm text-stone">{loadError}</div>
                 : filtered.length === 0 ? <EmptyRequests searching={Boolean(search || filter !== "all")} />
                 : view === "operations" ? (
                   <div className="grid gap-3 bg-parchment/30 p-4 sm:grid-cols-3 sm:p-5">

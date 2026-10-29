@@ -27,7 +27,7 @@ export function OperationsLogin({ partner = false }) {
       const allowed = partner ? result.role === "partner" : result.role === "property_admin";
       if (!allowed) throw new Error("This account does not have the required operations role.");
       navigate(partner ? "/partner" : "/property-admin/operations");
-    } catch (err) { setError(formatApiError(err.response?.data?.detail) || err.message); }
+    } catch (err) { setError(err.response ? formatApiError(err.response.data?.detail) : err.message); }
   };
   return <main className="grid min-h-screen place-items-center bg-[#f5f7fb] p-6 font-corporate">
     <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8">
