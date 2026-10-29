@@ -16,6 +16,8 @@ Serve the Vite output behind HTTPS and preserve `frontend/public/_headers` (or t
 
 The My Property Caretaker admin console uses the `0006_lead_outbound_messages` migration. Sending a client email from a consultation request requires working SMTP credentials; the API returns an error when delivery fails and records the attempt as failed. WhatsApp opens a prepared message for an admin to send manually.
 
+The consultation form uses `0007_consultation_form_fields`. It adds separate JSON arrays for requested services and priorities plus columns for stage, timing, and contact preference. Existing formatted consultation briefs are backfilled into those fields while their original message text is retained. Apply this migration before serving the updated API; the free-text `message` field now contains only additional details for new submissions.
+
 Use structured application logs at the platform boundary and connect an error reporter through the hosting environment. Alert on readiness failures, 5xx rate, Razorpay webhook/verification failures, SMTP failure, and payment reconciliation states. Never log access tokens, invitation tokens, provider secrets, payment signatures, or future identity/document payloads.
 
 ## Provider status

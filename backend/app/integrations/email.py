@@ -43,7 +43,12 @@ def send_lead_notification_email(lead: dict) -> None:
                 f"Phone: {lead['phone']}",
                 f"Primary Property / Asset Location: {lead['property_location']}",
                 f"Property / Asset Type: {lead.get('property_type') or 'Not specified'}",
-                f"Message: {lead.get('message') or 'Not provided'}",
+                f"Services Requested: {', '.join(lead.get('services_requested') or []) or 'Not specified'}",
+                f"Current Stage: {lead.get('current_stage') or 'Not specified'}",
+                f"Preferred Timing: {lead.get('preferred_timing') or 'Not specified'}",
+                f"Priorities: {', '.join(lead.get('priorities') or []) or 'Not specified'}",
+                f"Preferred Contact: {lead.get('preferred_contact') or 'Not specified'}",
+                f"Additional Details: {lead.get('message') or 'Not provided'}",
                 f"Submitted At: {lead['created_at']}",
             ]
         )

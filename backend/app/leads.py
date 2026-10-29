@@ -46,6 +46,9 @@ def create_lead(body: LeadCreate, request: Request, background_tasks: Background
     background_tasks.add_task(send_lead_notification_email, {
         "id": lead.id, "name": lead.name, "email": lead.email, "phone": lead.phone,
         "property_location": lead.property_location, "property_type": lead.property_type,
+        "services_requested": lead.services_requested, "current_stage": lead.current_stage,
+        "preferred_timing": lead.preferred_timing, "priorities": lead.priorities,
+        "preferred_contact": lead.preferred_contact,
         "message": lead.message, "created_at": lead.created_at.isoformat(),
     })
     return serialize_lead(lead)

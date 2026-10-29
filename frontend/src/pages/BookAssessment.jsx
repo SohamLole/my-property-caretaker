@@ -25,7 +25,12 @@ function buildConsultationWhatsAppUrl(values) {
     `Name: ${values.name}`, `Phone: ${values.phone}`, `Email: ${values.email}`,
     `Primary Property / Asset Location: ${values.property_location}`,
     `Property / Asset Type: ${values.property_type || "Not specified"}`,
-    values.message || "",
+    `Services requested: ${values.services_requested.join(", ")}`,
+    `Current stage: ${values.current_stage || "Not specified"}`,
+    `Preferred timing: ${values.preferred_timing || "Not specified"}`,
+    `Priorities: ${values.priorities.length ? values.priorities.join(", ") : "Not specified"}`,
+    `Preferred contact: ${values.preferred_contact}`,
+    values.message ? `Additional details: ${values.message}` : "",
   ].join("\n");
   return `https://wa.me/${WHATSAPP_NUMBER_E164}?text=${encodeURIComponent(message)}`;
 }
@@ -110,15 +115,15 @@ export default function BookAssessment() {
   };
 
   const onSubmit = async (values) => {
-    const brief = [
-      `Services requested: ${selectedServices.join(", ")}`,
-      `Current stage: ${stage || "Not specified"}`,
-      `Preferred timing: ${timeline || "Not specified"}`,
-      `Priorities: ${priorities.length ? priorities.join(", ") : "Not specified"}`,
-      `Preferred contact: ${contactMethod}`,
-      values.message?.trim() ? `Additional details: ${values.message.trim()}` : "",
-    ].filter(Boolean).join("\n");
-    const payload = { ...values, message: brief };
+    const payload = {
+      ...values,
+      message: values.message?.trim() || null,
+      services_requested: selectedServices,
+      current_stage: stage || null,
+      preferred_timing: timeline || null,
+      priorities,
+      preferred_contact: contactMethod,
+    };
     const nextWhatsAppUrl = buildConsultationWhatsAppUrl(payload);
     try {
       await api.post("/leads", payload);

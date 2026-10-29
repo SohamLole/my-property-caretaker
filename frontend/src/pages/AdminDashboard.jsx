@@ -75,6 +75,7 @@ function LeadRow({ lead, active, onSelect }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-sans text-sm font-semibold text-ink">{lead.name}</span>
         <span className="mt-1 block truncate font-sans text-xs text-stone">{lead.property_location} / {lead.property_type || "Unspecified asset"}</span>
+        {lead.services_requested?.length > 0 && <span className="mt-1 block truncate font-sans text-[11px] text-forest">{lead.services_requested.join(" · ")}</span>}
         <span className="mt-2 block font-sans text-[11px] text-stone/75">{formatDate(lead.created_at)}</span>
       </span>
       <span className={"shrink-0 rounded-full border px-2.5 py-1 font-sans text-[10px] font-semibold capitalize " + statusClass(lead.status)}>{lead.status}</span>
@@ -163,7 +164,7 @@ export default function AdminDashboard({ view = "overview" }) {
   const filtered = useMemo(() => leads.filter((lead) => {
     if (filter !== "all" && lead.status !== filter) return false;
     const query = search.trim().toLowerCase();
-    return !query || [lead.name, lead.email, lead.property_location, lead.property_type].some((value) => value?.toLowerCase().includes(query));
+    return !query || [lead.name, lead.email, lead.property_location, lead.property_type, ...(lead.services_requested || []), ...(lead.priorities || [])].some((value) => value?.toLowerCase().includes(query));
   }), [leads, filter, search]);
 
   const updateStatus = async (status) => {
@@ -316,7 +317,16 @@ export default function AdminDashboard({ view = "overview" }) {
                         <a href={"tel:" + active.phone} className="flex items-center gap-3 hover:text-forest"><Phone className="h-4 w-4 shrink-0 text-forest" />{active.phone}</a>
                         <p className="flex items-center gap-3"><MapPin className="h-4 w-4 shrink-0 text-forest" />{active.property_location} / {active.property_type || "Unspecified asset"}</p>
                       </div>
-                      {active.message && <div className="rounded-2xl bg-parchment p-4"><p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Client brief</p><p className="mt-3 whitespace-pre-wrap break-words font-sans text-sm leading-6 text-ink/80">{active.message}</p></div>}
+                      <div className="rounded-2xl bg-parchment p-4 sm:p-5">
+                        <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Consultation brief</p>
+                        {active.services_requested?.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{active.services_requested.map((service) => <span key={service} className="rounded-full border border-forest/20 bg-white px-3 py-1.5 font-sans text-xs font-medium text-forest">{service}</span>)}</div>}
+                        <dl className="mt-4 grid gap-3 font-sans text-xs sm:grid-cols-2">
+                          {[ ["Stage", active.current_stage], ["Timing", active.preferred_timing], ["Contact preference", active.preferred_contact] ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt className="text-stone">{label}</dt><dd className="mt-1 font-semibold text-ink">{value}</dd></div>)}
+                          {active.priorities?.length > 0 && <div className="sm:col-span-2"><dt className="text-stone">Priorities</dt><dd className="mt-1 font-semibold leading-5 text-ink">{active.priorities.join(" · ")}</dd></div>}
+                        </dl>
+                        {active.message && <div className="mt-4 border-t border-line pt-4"><p className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-stone">{active.message.startsWith("Services requested:") ? "Original submission" : "Additional details"}</p><p className="mt-2 whitespace-pre-wrap break-words font-sans text-sm leading-6 text-ink/80">{active.message}</p></div>}
+                        {!active.services_requested?.length && !active.message && <p className="mt-3 font-sans text-xs text-stone">No further details were supplied.</p>}
+                      </div>
                       <div>
                         <p className="mb-3 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-stone">Request status</p>
                         <div className="flex flex-wrap gap-2">{STATUS_OPTIONS.map((status) => <button key={status} type="button" disabled={statusBusy} onClick={() => updateStatus(status)} data-testid={"set-status-" + status} className={"rounded-full border px-3 py-2 font-sans text-xs font-medium capitalize transition-colors disabled:opacity-50 " + (active.status === status ? "border-forest bg-forest text-white" : "border-line text-ink hover:border-forest")}>{status}</button>)}</div>

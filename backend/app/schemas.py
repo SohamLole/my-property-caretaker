@@ -43,6 +43,21 @@ class LeadCreate(BaseModel):
     property_location: str = Field(min_length=1, max_length=255)
     property_type: str | None = Field(default=None, max_length=120)
     message: str | None = Field(default=None, max_length=4000)
+    services_requested: list[str] = Field(default_factory=list, max_length=20)
+    current_stage: str | None = Field(default=None, max_length=120)
+    preferred_timing: str | None = Field(default=None, max_length=120)
+    priorities: list[str] = Field(default_factory=list, max_length=20)
+    preferred_contact: str | None = Field(default=None, max_length=32)
+
+    @field_validator("services_requested", "priorities")
+    @classmethod
+    def clean_choices(cls, values: list[str]) -> list[str]:
+        cleaned = [value.strip() for value in values]
+        if any(not value or len(value) > 120 for value in cleaned):
+            raise ValueError("Each choice must contain 1 to 120 characters")
+        if len(cleaned) != len(set(cleaned)):
+            raise ValueError("Choices must not be repeated")
+        return cleaned
 
 
 class Lead(BaseModel):
@@ -55,6 +70,11 @@ class Lead(BaseModel):
     property_location: str
     property_type: str | None = None
     message: str | None = None
+    services_requested: list[str] = Field(default_factory=list)
+    current_stage: str | None = None
+    preferred_timing: str | None = None
+    priorities: list[str] = Field(default_factory=list)
+    preferred_contact: str | None = None
     status: str
     created_at: datetime
 
